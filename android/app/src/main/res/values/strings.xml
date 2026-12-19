@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Nassar Car</string>
+    <string name="looking_title">Looking for the robot…</string>
+    <string name="looking_msg">Make sure the robot is switched on.</string>
+    <string name="offline_title">Can’t reach the robot</string>
+    <string name="offline_msg">Switch the robot on, then connect this phone to its Wi-Fi network %1$s. Mobile data can stay on.</string>
+    <string name="connect">Connect to %1$s</string>
+    <string name="wifi_settings">Wi-Fi settings</string>
+    <string name="retry">Try again</string>
+    <string name="join_wait">Choose %1$s in the window that appears…</string>
+    <string name="join_failed">The phone did not join %1$s. Is the robot switched on and close by?</string>
+    <string name="hint">The app opens the robot’s page at %1$s by itself as soon as it finds the robot.</string>
+    <string name="exit_again">Press back again to close the app</string>
+    <string name="pick_photo">Choose a photo</string>
+    <string name="no_picker">This phone has no app for choosing photos.</string>
+</resources>

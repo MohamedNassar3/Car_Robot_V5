@@ -1,0 +1,22 @@
+# نواتج البناء
+.pio/
+.gradle/
+build/
+__pycache__/
+*.log
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# أسرار: لا تُرفع أبدًا (النشر من نسخة tools/make_public_copy.py لا من هذا المجلد)
+android/keystore/
+android/local.properties
+*.jks
+*.keystore
+# كلمة سر الشبكة داخل هذه الملفات
+*.apk
+esp32cam/firmware/
+
+# العرض التجريبي: يُبنى بـ demo/build.py
+demo/space/
+demo/out/

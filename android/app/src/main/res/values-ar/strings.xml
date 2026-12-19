@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">سيارة نصّار</string>
+    <string name="looking_title">أبحث عن الروبوت…</string>
+    <string name="looking_msg">تأكد أن الروبوت مشغّل.</string>
+    <string name="offline_title">لا أستطيع الوصول إلى الروبوت</string>
+    <string name="offline_msg">شغّل الروبوت، ثم صِل هذا الهاتف بشبكة Wi-Fi الخاصة به %1$s. يمكن أن تبقى بيانات الجوال مفتوحة.</string>
+    <string name="connect">اتصل بـ %1$s</string>
+    <string name="wifi_settings">إعدادات Wi-Fi</string>
+    <string name="retry">أعد المحاولة</string>
+    <string name="join_wait">اختر %1$s في النافذة التي تظهر…</string>
+    <string name="join_failed">لم يتصل الهاتف بالشبكة %1$s. هل الروبوت مشغّل وقريب؟</string>
+    <string name="hint">يفتح التطبيق صفحة الروبوت على %1$s وحده فور أن يجده.</string>
+    <string name="exit_again">اضغط رجوع مرة أخرى لإغلاق التطبيق</string>
+    <string name="pick_photo">اختر صورة</string>
+    <string name="no_picker">لا يوجد في هذا الهاتف تطبيق لاختيار الصور.</string>
+</resources>

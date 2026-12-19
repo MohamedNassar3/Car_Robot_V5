@@ -1,0 +1,36 @@
+{
+  "folders": [
+    { "name": "1 · Arduino Uno — NASSAR_CAR_V2", "path": "uno" },
+    { "name": "2 · ESP32 camera + app — NASSAR_CAR_ESP32", "path": "esp32cam" },
+    { "name": "3 · Tests (optional)", "path": "tests" },
+    { "name": "4 · Android app — NASSAR CAR", "path": "android" }
+  ],
+  "settings": {
+    "files.encoding": "utf8",
+    "files.autoGuessEncoding": false,
+    "editor.unicodeHighlight.allowedLocales": { "ar": true },
+    "files.exclude": {
+      "**/.pio": true,
+      "**/__pycache__": true
+    },
+    "java.configuration.updateBuildConfiguration": "interactive"
+  },
+  "tasks": {
+    "version": "2.0.0",
+    "tasks": [
+      {
+        "label": "Android app: build NASSAR_CAR.apk",
+        "type": "process",
+        "command": "cmd.exe",
+        "args": ["/d", "/c", "${workspaceFolder:4 · Android app — NASSAR CAR}/build_apk.cmd", "nopause"],
+        "options": { "cwd": "${workspaceFolder:4 · Android app — NASSAR CAR}" },
+        "group": "build",
+        "problemMatcher": []
+      }
+    ]
+  },
+  "extensions": {
+    "recommendations": ["platformio.platformio-ide"],
+    "unwantedRecommendations": ["ms-vscode.cpptools-extension-pack"]
+  }
+}

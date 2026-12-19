@@ -1,0 +1,14 @@
+# نواتج الاختبارات (تُبنى/تُولَّد تلقائيًا)
+uno-sim/harness
+bridge/test_core
+app/libbridge_rig*.so
+app/logs/
+app/shots/
+page/out/
+stream/test_stream
+map/test_map
+face/test_face
+appkey/test_appkey
+*.exe
+*.pdb
+__pycache__/

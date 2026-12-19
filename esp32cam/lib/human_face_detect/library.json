@@ -1,0 +1,13 @@
+{
+  "name": "human_face_detect",
+  "version": "0.5.1",
+  "description": "Espressif human face detection (MSR+MNP, ESP-DL 3.3). Unmodified copy of espressif/human_face_detect 0.5.1 from the ESP Component Registry; models are packed and embedded by scripts/pio_face_models.py.",
+  "license": "MIT",
+  "homepage": "https://github.com/espressif/esp-dl/tree/master/models/human_face_detect",
+  "frameworks": "arduino",
+  "platforms": "espressif32",
+  "dependencies": [{ "name": "esp-dl" }],
+  "build": {
+    "srcFilter": ["+<*.cpp>"]
+  }
+}

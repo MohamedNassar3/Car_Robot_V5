@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Same colours as the control page (style.css) -->
+<resources>
+    <color name="ink">#FF15101F</color>
+    <color name="well">#FF1E1730</color>
+    <color name="line">#FF3B3059</color>
+    <color name="chalk">#FFF2ECFB</color>
+    <color name="mist">#FFA89CC2</color>
+    <color name="dim">#FF7B6F98</color>
+    <color name="mint">#FF6FE3C1</color>
+    <color name="apricot">#FFFFB86B</color>
+</resources>

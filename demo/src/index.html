@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>YAYA_SENO robot car demo</title>
+<meta name="description" content="Drive a simulated camera robot car from its real app page: live video, family faces, a room map, line following and dancing.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231e1730'/%3E%3Cpath d='M16 6l8 18H8z' fill='%236fe3c1'/%3E%3C/svg%3E">
+<style>
+:root{
+  --ink:#15101f; --well:#1e1730; --well2:#2a2141; --line:#3b3059; --chalk:#f2ecfb; --mist:#b3a8cb;
+  --mint:#6fe3c1; --lilac:#b8a4ff;
+  --font-en:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,"Noto Sans Arabic",sans-serif;
+  --font-ar:"Noto Sans Arabic","Segoe UI","SF Arabic","Geeza Pro",system-ui,-apple-system,Tahoma,sans-serif;
+  --font:var(--font-en); --deck:clamp(620px,calc(100dvh - 124px),820px);
+  color-scheme:dark;
+}
+:root[dir=rtl]{--font:var(--font-ar)}
+[lang=ar]{font-family:var(--font-ar)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ink);color:var(--chalk);font:400 15px/1.5 var(--font);-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--lilac);outline-offset:2px}
+[hidden]{display:none!important}
+.wrap{max-width:1560px;margin:0 auto;padding:16px 20px 28px}
+
+.top{display:flex;align-items:center;gap:12px;min-height:44px;margin-bottom:14px}
+h1{margin:0;font-size:20px;line-height:1.25;font-weight:700}
+.top p{margin:0;color:var(--mist);text-wrap:pretty}
+.top .who{flex:1 1 auto;min-width:0}
+.bar{display:flex;gap:8px;flex:none}
+.btn{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--well);color:var(--chalk);font-weight:600;text-decoration:none;white-space:nowrap}
+.btn:hover{background:var(--well2)}
+
+.views{display:none}
+.deck{display:grid;grid-template-columns:minmax(330px,392px) minmax(0,1fr);gap:18px;height:var(--deck)}
+.side{display:grid;grid-template-rows:minmax(0,1fr) auto;gap:16px;min-height:0;min-width:0}
+figure{margin:0;display:flex;flex-direction:column;min-height:0;min-width:0}
+figcaption{display:flex;gap:8px;align-items:baseline;min-height:26px;padding:0 4px 6px;color:var(--mist);font-size:14px;line-height:1.35}
+figcaption b{color:var(--chalk);font-weight:700;white-space:nowrap}
+.screen{flex:1 1 auto;min-height:0;width:100%;border:0;display:block;background:var(--ink);border-radius:22px;box-shadow:0 0 0 5px var(--well2),0 0 0 6px var(--line)}
+.frame{flex:1 1 auto;min-height:0;display:flex;padding:6px}
+#fWeb .screen{border-radius:12px}
+
+.low{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:start}
+.plan{width:min(36vh,330px,24vw);min-width:250px;aspect-ratio:1;display:block;touch-action:none;cursor:grab;border-radius:10px;background:var(--well)}
+.plan.held{cursor:grabbing}
+.try h2{margin:0;min-height:26px;font-size:14px;line-height:1.35;font-weight:700}
+.acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.act{display:block;text-align:start;padding:10px 14px;border-radius:14px;border:1px solid var(--line);background:var(--well);min-height:64px}
+.act:hover{background:var(--well2)}
+.act b{display:block;font-weight:700;line-height:1.35}
+.act span{display:block;color:var(--mist);font-size:13.5px;line-height:1.4;text-wrap:pretty}
+.act[aria-pressed=true]{border-color:var(--mint);background:#1f2f3a}
+
+.about{margin:22px 4px 0;color:var(--mist);max-width:78ch;text-wrap:pretty}
+.about a{color:var(--lilac)}
+
+@media (max-width:979px){
+  .wrap{padding:12px 8px 24px}
+  .frame{padding:6px 4px}
+  .top{flex-wrap:wrap;gap:8px}
+  .top .who{display:contents}
+  h1{flex:1 1 auto}
+  .top p{order:3;flex:1 0 100%}
+  .views{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;margin-bottom:12px;border-radius:14px;background:var(--well)}
+  .views button{min-height:44px;border:0;border-radius:10px;background:none;font-weight:600;color:var(--mist)}
+  .views button[aria-pressed=true]{background:var(--well2);color:var(--chalk)}
+  .deck,.side,.low{display:block;height:auto}
+  .deck>figure,.side>figure{display:none}
+  .low>figure{display:none}
+  body[data-view=app] #fApp,body[data-view=web] #fWeb,body[data-view=room] #fRoom{display:flex}
+  #fApp .frame,#fWeb .frame{height:clamp(500px,calc(100dvh - 190px),780px);flex:none}
+  #fApp{max-width:430px;margin:0 auto}
+  .deck figcaption b{display:none}
+  .plan{width:min(100%,460px);min-width:0;margin:0 auto}
+  .try{margin-top:18px}
+}
+</style>
+</head>
+<body data-view="app">
+<div class="wrap">
+  <header class="top">
+    <div class="who">
+      <h1>YAYA_SENO</h1>
+      <p data-t="lead"></p>
+    </div>
+    <div class="bar">
+      <a class="btn" id="repo" hidden target="_blank" rel="noopener" data-t="repo"></a>
+      <button type="button" class="btn" id="reset" data-t="reset"></button>
+      <button type="button" class="btn" id="lang"></button>
+    </div>
+  </header>
+
+  <nav class="views" id="views">
+    <button type="button" data-v="app" data-t="v.app"></button>
+    <button type="button" data-v="web" data-t="v.web"></button>
+    <button type="button" data-v="room" data-t="v.room"></button>
+  </nav>
+
+  <main class="deck">
+    <figure id="fApp">
+      <figcaption><b data-t="v.app"></b><span data-t="c.app"></span></figcaption>
+      <div class="frame"><iframe class="screen" id="app" data-title="v.app" allow="fullscreen; autoplay; gamepad"></iframe></div>
+    </figure>
+    <div class="side">
+      <figure id="fWeb">
+        <figcaption><b data-t="v.web"></b><span data-t="c.web"></span></figcaption>
+        <div class="frame"><iframe class="screen" id="web" data-title="v.web" allow="fullscreen"></iframe></div>
+      </figure>
+      <div class="low">
+        <figure id="fRoom">
+          <figcaption><b data-t="v.room"></b><span data-t="c.room"></span></figcaption>
+          <canvas class="plan" id="plan" role="img" data-label="p.aria"></canvas>
+        </figure>
+        <section class="try">
+          <h2 data-t="try"></h2>
+          <div class="acts" id="acts"></div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <p class="about" data-t="about"></p>
+</div>
+
+<script src="world.js"></script>
+<script>
+(function () {
+  'use strict';
+  window.World = World;                                          // both screens reach the simulated robot here
+  const REPO = '';                                               // filled by build.py
+  const TXT = {
+    en: {
+      lead: 'A camera robot car, simulated in your browser. Drag the stick on the phone or use the arrow keys to drive.',
+      leadTouch: 'A camera robot car, simulated in your browser. Drag the stick to drive.',
+      repo: 'Source code', reset: 'Start over',
+      'v.app': 'Phone', 'v.web': 'Laptop', 'v.room': 'Room',
+      'c.app': 'The app drives the car.',
+      'c.web': 'A browser can watch, take photos, record and stop the car.',
+      'c.room': 'Drag the car or a person.',
+      'p.aria': 'Plan of the simulated room seen from above, with the car, two children and a visitor',
+      'try': 'Try these',
+      'a.avoid': 'Avoid obstacles', 'd.avoid': 'The car drives itself and the phone draws a map of the room.',
+      'a.face': 'Look at the next person', 'd.face': 'It knows Sara and Omar, and asks who the visitor is.',
+      'a.line': 'Follow the line', 'd.line': 'Puts the car on the black circle and lets it go round.',
+      'a.follow': 'Follow someone', 'd.follow': 'The car keeps close to Omar. Drag Omar in the room.',
+      'a.dance': 'Dance', 'd.dance': 'Five routines with lights. The phone plays the music.',
+      'a.scan': 'Sweep the sonar', 'd.scan': 'The head turns and the radar on the phone fills with points.',
+      about: 'Both screens are the robot’s own web page, with its network calls answered by a simulator. The room, the video and the people are made up. On the real car, an ESP32-S3 recognises faces from the camera and an Arduino Uno runs the motors. Here the simulator already knows who is who. Nothing you do or upload leaves this tab.'
+    },
+    ar: {
+      lead: 'سيارة روبوت بكاميرا، محاكاة داخل متصفحك. اسحب العصا على الجوال أو استعمل أسهم لوحة المفاتيح للقيادة.',
+      leadTouch: 'سيارة روبوت بكاميرا، محاكاة داخل متصفحك. اسحب العصا للقيادة.',
+      repo: 'الشيفرة المصدرية', reset: 'ابدأ من جديد',
+      'v.app': 'الجوال', 'v.web': 'الحاسوب', 'v.room': 'الغرفة',
+      'c.app': 'التطبيق يقود السيارة.',
+      'c.web': 'المتصفح يشاهد ويصوّر ويسجّل ويوقف السيارة.',
+      'c.room': 'اسحب السيارة أو أحد الأشخاص.',
+      'p.aria': 'مخطط الغرفة الافتراضية من الأعلى، وفيها السيارة وطفلان وزائر',
+      'try': 'جرّب',
+      'a.avoid': 'تجنّب العوائق', 'd.avoid': 'السيارة تقود نفسها، والجوال يرسم خريطة الغرفة.',
+      'a.face': 'انظر إلى الشخص التالي', 'd.face': 'تعرف سارة وعمر، وتسأل عن الزائر.',
+      'a.line': 'تتبّع الخط', 'd.line': 'توضع السيارة على الدائرة السوداء فتدور معها.',
+      'a.follow': 'متابعة شخص', 'd.follow': 'تبقى السيارة قرب عمر. اسحب عمر في الغرفة.',
+      'a.dance': 'رقص', 'd.dance': 'خمس رقصات مع الأضواء، والموسيقى من الجوال.',
+      'a.scan': 'مسح بالسونار', 'd.scan': 'يدور الرأس وتظهر النقاط على رادار الجوال.',
+      about: 'الشاشتان هما صفحة الروبوت الحقيقية نفسها، ويردّ محاكٍ على اتصالاتها. الغرفة والفيديو والأشخاص من الخيال. في السيارة الحقيقية تتعرّف لوحة ESP32-S3 على الوجوه من الكاميرا، ويشغّل Arduino Uno المحركات. أما هنا فالمحاكي يعرف مسبقًا من هو كل شخص. كل ما تفعله أو ترفعه يبقى في هذه الصفحة.'
+    }
+  };
+  const $ = s => document.querySelector(s), $$ = s => Array.from(document.querySelectorAll(s));
+  const q = new URLSearchParams(location.search);
+  let lang = TXT[q.get('lang')] ? q.get('lang') : /^ar/i.test(navigator.language || '') ? 'ar' : 'en';
+  const page = id => { try { return $(id).contentWindow.__nassar || null; } catch (e) { return null; } };
+
+  /* ── what each button does: the robot is the same for both screens ── */
+  let who = 0;
+  const bearing = p => Math.atan2(p.x - World.x, p.y - World.y) * 180 / Math.PI;
+  const turnTo = deg => { let d = (deg - World.h) % 360; if (d > 180) d -= 360; if (d < -180) d += 360; return Math.round(d); };
+  const ACTS = {
+    avoid: () => World.setMode(3),
+    face: () => {
+      World.setMode(0);
+      who = (who + 1) % World.people.length;
+      const n = page('#app'), d = turnTo(bearing(World.people[who]));
+      if (n) n.Cmd.send(13, { D1: d, D2: 0, T: 4000 }, { tries: 1, timeout: 6000 }).catch(() => { /* stopped on the way */ });
+    },
+    line: () => { World.onLine(); World.setMode(2); },
+    follow: () => { const p = World.people[1]; p.x = 170; p.y = 60; World.place(122, 60, 90); World.setMode(4); },
+    dance: () => { const n = page('#app'); World.setMode(5, 0); if (n && n.Sheets) n.Sheets.close(); },
+    scan: () => { World.setMode(0); const n = page('#app'); if (n) n.Radar.scan(); }
+  };
+  const MODE = { avoid: 3, line: 2, follow: 4, dance: 5 };
+  for (const k of Object.keys(ACTS)) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'act'; b.dataset.act = k;
+    b.innerHTML = '<b data-t="a.' + k + '"></b><span data-t="d.' + k + '"></span>';
+    b.addEventListener('click', function () {
+      if (MODE[k] && World.m === MODE[k]) World.stop(); else ACTS[k]();
+      if (document.body.dataset.view === 'web') return;
+      if (getComputedStyle($('#views')).display !== 'none') view(k === 'line' || k === 'follow' ? 'room' : 'app');
+    });
+    $('#acts').appendChild(b);
+  }
+
+  function text() {
+    document.documentElement.lang = lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+    $$('[data-t]').forEach(e => { e.textContent = TXT[lang][e.dataset.t]; });
+    if (matchMedia('(hover:none)').matches) $('.top p').textContent = TXT[lang].leadTouch;
+    $$('[data-title]').forEach(e => { e.title = TXT[lang][e.dataset.title]; });
+    $$('[data-label]').forEach(e => e.setAttribute('aria-label', TXT[lang][e.dataset.label]));
+    const o = lang === 'ar' ? 'en' : 'ar';
+    $('#lang').textContent = o === 'ar' ? 'العربية' : 'English'; $('#lang').lang = o;
+    ['#app', '#web'].forEach(id => { const n = page(id); if (n) n.I18n.set(lang); });
+    font = getComputedStyle(document.body).fontFamily;
+  }
+  let font = 'sans-serif';
+  function view(v) {
+    document.body.dataset.view = v;
+    $$('#views button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v ? 'true' : 'false'));
+    open();
+  }
+  $('#views').addEventListener('click', e => { const b = e.target.closest('button'); if (b) view(b.dataset.v); });
+  $('#lang').addEventListener('click', () => { lang = lang === 'ar' ? 'en' : 'ar'; text(); });
+
+  /* a screen starts when it is first visible: on a small window the laptop waits for its tab */
+  const URLS = { app: 'app.html?key=' + '0'.repeat(32) + '&stream=demo', web: 'app.html?stream=demo' }, started = {};
+  function open() {
+    for (const id in URLS) {
+      const f = document.getElementById(id);
+      if (!started[id] && f.offsetWidth) { started[id] = true; f.src = URLS[id] + '&lang=' + lang; }
+    }
+  }
+  new ResizeObserver(open).observe($('.deck'));
+  $('#reset').addEventListener('click', function () {
+    World.reset(); who = 0;
+    for (const id in URLS) { started[id] = false; document.getElementById(id).src = 'about:blank'; }
+    view('app');
+  });
+  if (REPO) { $('#repo').href = REPO; $('#repo').hidden = false; }
+
+  /* the keys drive even before the phone was touched */
+  const DRIVE = /^(Arrow(Up|Down|Left|Right)|[wasd])$/i;
+  ['keydown', 'keyup'].forEach(type => window.addEventListener(type, function (e) {
+    if (!DRIVE.test(e.key) || e.ctrlKey || e.metaKey || e.altKey) return;
+    const w = $('#app').contentWindow;
+    try { w.dispatchEvent(new w.KeyboardEvent(type, { key: e.key })); e.preventDefault(); } catch (x) { /* not ready */ }
+  }));
+  window.addEventListener('blur', () => { try { const w = $('#app').contentWindow; w.dispatchEvent(new w.Event('blur')); } catch (x) { /* */ } });
+
+  /* ── the plan: drag the car (it is lifted, so its motors stop) or a person ── */
+  const plan = $('#plan');
+  let held = null;
+  const at = e => { const r = plan.getBoundingClientRect(); return World.planXY(r.width, e.clientX - r.left, e.clientY - r.top); };
+  plan.addEventListener('pointerdown', function (e) {
+    const p = at(e); held = World.pick(p[0], p[1]);
+    if (!held) return;
+    plan.setPointerCapture(e.pointerId); plan.classList.add('held');
+    if (held === World) World.lift = true;
+    e.preventDefault();
+  });
+  plan.addEventListener('pointermove', function (e) { if (held) { const p = at(e); World.move(held, p[0], p[1]); } });
+  const drop = () => { if (held === World) World.lift = false; held = null; plan.classList.remove('held'); };
+  plan.addEventListener('pointerup', drop); plan.addEventListener('pointercancel', drop); plan.addEventListener('lostpointercapture', drop);
+
+  let shownMode = -1;
+  function draw() {
+    requestAnimationFrame(draw);
+    const w = plan.clientWidth, d = Math.min(window.devicePixelRatio || 1, 2);
+    if (w) {
+      if (plan.width !== Math.round(w * d)) plan.width = plan.height = Math.round(w * d);
+      const g = plan.getContext('2d');
+      g.setTransform(d, 0, 0, d, 0, 0);
+      World.plan(g, w, { lang, font, held });
+    }
+    if (World.m !== shownMode) { shownMode = World.m; $$('.act').forEach(b => { if (MODE[b.dataset.act]) b.setAttribute('aria-pressed', MODE[b.dataset.act] === World.m ? 'true' : 'false'); }); }
+  }
+
+  World.start(); text(); view('app'); requestAnimationFrame(draw);
+})();
+</script>
+</body>
+</html>

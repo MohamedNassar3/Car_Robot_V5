@@ -1,0 +1,79 @@
+plugins {
+    id 'com.android.application'
+}
+
+// ═══ اسم شبكة الروبوت وكلمة سرها: يُقرآن من برنامج لوحة الكاميرا نفسه ═══
+// فإن غيّرتَ AP_PASSWORD في CameraWebServer_AP.h يكفي أن تعيد بناء التطبيق ليتبعها.
+def carSsid = 'YAYA_SENO'
+def carPass = ''
+def apHeader = rootProject.file('../esp32cam/NASSAR_CAR_ESP32/CameraWebServer_AP.h')
+if (apHeader.isFile()) {
+    def text = apHeader.getText('UTF-8')
+    def ssidMatch = (text =~ /const\s+char\s*\*\s*ssid\s*=\s*"([^"]*)"/)
+    if (ssidMatch.find()) carSsid = ssidMatch.group(1)
+    def passMatch = (text =~ /#define\s+AP_PASSWORD\s+"([^"]*)"/)
+    if (passMatch.find()) carPass = passMatch.group(1)
+} else {
+    logger.warn("NASSAR app: ${apHeader} not found -> Wi-Fi ${carSsid} without a password")
+}
+def javaString = { String s -> '"' + s.replace('\\', '\\\\').replace('"', '\\"') + '"' }
+
+// ═══ مفتاح التطبيق: التطبيق وحده يقود الروبوت ، والمتصفح للمشاهدة فقط ═══
+// الصيغة نفسها في esp32cam/NASSAR_CAR_ESP32/app_key.h: أول 16 بايتًا من SHA-256("NASSAR_CAR app key v1|" + كلمة السر) ستّ عشريًا
+def carAppKey = { String pass ->
+    def digest = java.security.MessageDigest.getInstance('SHA-256').digest(('NASSAR_CAR app key v1|' + pass).getBytes('UTF-8'))
+    (0..15).collect { String.format('%02x', digest[it] & 0xff) }.join('')
+}
+
+// ═══ مفتاح التوقيع: نفس المفتاح دائمًا كي تُثبَّت النسخ الجديدة فوق القديمة دون حذفها ═══
+def keyProps = new Properties()
+def keyFile = rootProject.file('keystore/keystore.properties')
+if (keyFile.isFile()) keyFile.withInputStream { keyProps.load(it) }
+
+android {
+    namespace = 'com.nassar.car'
+    // أحدث منصة أندرويد مستقرة (Android 17، الإصدار 37.2) وأحدث أدوات البناء
+    compileSdk {
+        version = release(37) { minorApiLevel = 2 }
+    }
+    buildToolsVersion = '37.0.0'
+
+    defaultConfig {
+        applicationId = 'com.nassar.car'
+        minSdk = 24
+        targetSdk = 35
+        versionCode = 4
+        versionName = '1.3'
+        buildConfigField 'String', 'CAR_HOST', javaString('192.168.4.1')
+        buildConfigField 'String', 'CAR_SSID', javaString(carSsid)
+        buildConfigField 'String', 'CAR_PASS', javaString(carPass)
+        buildConfigField 'String', 'CAR_APP_KEY', javaString(carAppKey(carPass))
+    }
+
+    signingConfigs {
+        release {
+            if (keyProps['storeFile']) {
+                storeFile = rootProject.file('keystore/' + keyProps['storeFile'])
+                storePassword = keyProps['storePassword']
+                keyAlias = keyProps['keyAlias']
+                keyPassword = keyProps['keyPassword']
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled = false
+            signingConfig = keyProps['storeFile'] ? signingConfigs.release : signingConfigs.debug
+        }
+    }
+
+    buildFeatures {
+        buildConfig = true
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+}

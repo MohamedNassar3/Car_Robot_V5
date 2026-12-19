@@ -1,0 +1,420 @@
+/* ───────── «غرفة القيادة» — تطبيق سيارة نصّار ─────────
+   اللون هنا يحمل معنى فقط:  نعناعي = سليم/تقدّم ،  مشمشي = انتبه ،  مرجاني = توقّف/خطر ،  بنفسجي فاتح = اختيار/الرأس */
+:root{
+  --ink:#15101f; --well:#1e1730; --well2:#2a2141; --line:#3b3059;
+  --chalk:#f2ecfb; --mist:#a89cc2; --dim:#7b6f98;
+  --mint:#6fe3c1; --apricot:#ffb86b; --coral:#ff6477; --lilac:#b8a4ff;
+  --glass:rgba(21,16,31,.74);
+  --font-en:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,"Noto Sans Arabic",sans-serif;
+  --font-ar:"Noto Sans Arabic","Segoe UI","SF Arabic","Geeza Pro",system-ui,-apple-system,Tahoma,sans-serif;
+  --font:var(--font-en);
+  --tdir:ltr;
+  --stick:clamp(128px,43vmin,208px);
+  --sat:env(safe-area-inset-top,0px); --sar:env(safe-area-inset-right,0px);
+  --sab:env(safe-area-inset-bottom,0px); --sal:env(safe-area-inset-left,0px);
+  --sie:var(--sar); --sis:var(--sal);                               /* الهامش الآمن عند نهاية سطر الكتابة وعند بدايته */
+  --slide:-1;                                                       /* اتجاه انزلاق اللوح الجانبي (الأفقي) نحو بداية السطر */
+  --tw:min(480px,62vw);                                             /* عرض اللوح الجانبي في الوضع الأفقي */
+  --toastx:calc((100% + var(--tw))/2);                              /* منتصف الجزء الظاهر من الفيديو بجانب اللوح */
+  color-scheme:dark;
+}
+/* العربية: خطها واتجاهها ؛ وكل عنصر يُوسَم lang="ar" (مثل زر اللغة) يأخذ خط العربية حتى في الواجهة الإنجليزية.
+   تخطيط القيادة نفسه (العصا يسارًا والأزرار يمينًا) لا ينعكس باللغة: هذا مكان أصابعك لا اتجاه قراءتك. */
+:root[dir=rtl]{--font:var(--font-ar);--tdir:rtl;--sie:var(--sal);--sis:var(--sar);--slide:1;--toastx:calc((100% - var(--tw))/2)}
+[lang=ar]{font-family:var(--font-ar)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--ink);color:var(--chalk);font:500 15px/1.5 var(--font);
+  overscroll-behavior:none;-webkit-text-size-adjust:100%;touch-action:manipulation}
+body{overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--lilac);outline-offset:2px}
+[hidden]{display:none!important}
+svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.num{font-variant-numeric:tabular-nums;letter-spacing:.01em}
+
+/* ───────── الهيكل ───────── */
+.app{position:relative;height:100vh;height:100dvh;display:flex;flex-direction:column;background:var(--ink);overflow:hidden}
+.stage{position:relative;flex:0 0 auto;width:100%;aspect-ratio:4/3;max-height:46vh;max-height:46dvh;background:#000;overflow:hidden}
+.stage>img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;color:transparent}      /* صورة الكاميرا وحدها */
+.stage>img.off{visibility:hidden}
+.dock{flex:1 1 auto;min-height:0;direction:ltr;display:flex;align-items:center;justify-content:space-between;gap:14px;
+  padding:10px calc(14px + var(--sar)) 6px calc(14px + var(--sal))}
+.app[data-lefty="1"] .dock{flex-direction:row-reverse}
+.dock-l,.dock-r{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-width:0}
+.dock-r{flex:1 1 0;max-width:230px}
+.dock button,.dock .lbl{direction:var(--tdir)}
+
+/* ───────── شريط الحالة العلوي ───────── */
+.hud{position:absolute;inset:calc(8px + var(--sat)) calc(8px + var(--sar)) auto calc(8px + var(--sal));display:flex;gap:6px;align-items:center;pointer-events:none}
+.hud>*{position:relative;z-index:3;pointer-events:auto;flex:none}      /* بلا سياق تكديس للشريط نفسه: كي يعلو زر الإيقاف اللوح المفتوح */
+.hud>.estop{z-index:12}                                                /* فوق الحاجب (8) والألواح (9) ، يعمل دائمًا */
+.grow{flex:1}
+.hud>.grow{flex:1 1 0;min-width:0;pointer-events:none}
+.pill{position:relative;display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 11px;border-radius:999px;background:var(--glass);
+  border:1px solid rgba(255,255,255,.08);font-size:13px;font-weight:600;white-space:nowrap}
+/* الاتصال السليم نقطة خضراء فقط ؛ النص يظهر عند المشكلة ، وتختفي الشارتان الباقيتان لأن قراءتهما قديمة */
+.pill.conn{justify-content:center}
+[data-conn=ok] .pill.conn{width:32px;padding:0}
+[data-conn=ok] .pill.conn span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+[data-conn=lost] .pill.batt,[data-conn=lost] .pill.mode,[data-conn=connecting] .pill.batt,[data-conn=connecting] .pill.mode{display:none}
+.pill .num{direction:ltr;unicode-bidi:isolate}
+.pill .dot{width:9px;height:9px;border-radius:50%;background:var(--apricot);flex:none}
+[data-conn=ok] .pill .dot{background:var(--mint)}
+[data-conn=lost] .pill .dot{background:var(--coral)}
+[data-conn=connecting] .pill .dot{animation:blink 1s ease-in-out infinite}
+@keyframes blink{50%{opacity:.25}}
+.pill.mode{cursor:pointer}
+.pill.batt svg.i{width:18px;height:18px}
+.pill.batt .fill{fill:currentColor;stroke:none;transition:width .4s}
+.pill[data-lv=ok]{color:var(--mint)} .pill[data-lv=mid]{color:var(--apricot)} .pill[data-lv=low]{color:var(--coral)}
+.vtools{position:absolute;z-index:3;display:flex;gap:6px;left:calc(8px + var(--sal));bottom:8px}
+.tool{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--glass);border:1px solid rgba(255,255,255,.08)}
+.tool svg.i{width:18px;height:18px}
+.estop{flex:none;min-width:88px;height:36px;padding:0 14px;border-radius:999px;background:var(--coral);color:#2a0710;font-weight:800;font-size:15px;
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;box-shadow:0 0 0 3px rgba(255,100,119,.25),0 4px 14px rgba(0,0,0,.45)}
+.estop svg.i{width:16px;height:16px;fill:currentColor;stroke:none}
+.estop:active,.estop.hit{transform:scale(.94);background:#ff8a98}
+
+/* ───────── تنبيه وحالات الفيديو ───────── */
+.alert{position:absolute;left:50%;top:calc(52px + var(--sat));transform:translateX(-50%);max-width:92%;z-index:3;padding:7px 14px;border-radius:12px;
+  font-weight:700;font-size:13px;text-align:center;background:var(--glass);border:1px solid currentColor;line-height:1.4}
+.alert small{display:block;font-weight:500;color:var(--chalk);opacity:.85;font-size:12px}
+.alert[data-k=coral]{color:var(--coral)} .alert[data-k=apricot]{color:var(--apricot)}
+.veil{position:absolute;inset:0;z-index:2;display:grid;place-items:start center;text-align:center;padding:62px 24px 24px;background:rgba(10,7,16,.78)}
+.veil p{margin:6px 0 0;color:var(--mist);font-size:13px}
+.veil h2{margin:0;font-size:16px}
+.veil button{margin-top:12px;padding:8px 16px;border-radius:999px;border:1px solid var(--line);background:var(--well2)}
+.veil svg.i{width:34px;height:34px;color:var(--dim)}
+
+/* ───────── السونار المصغّر فوق الفيديو ───────── */
+.scope-mini{position:relative;flex:0 0 auto;margin:10px auto 0;z-index:3;display:flex;align-items:center;justify-content:center;gap:10px;
+  padding:8px 16px 8px 12px;border-radius:18px;background:var(--well);border:1px solid var(--line);direction:ltr;
+  --rfs:40px}        /* حجم رقم المسافة ؛ عرض خانة القراءة ثابت منه فلا يتسع اللوح ويضيق مع عدد الأرقام */
+.scope-mini canvas{--cw:min(62vw,250px,calc(100vw - 78px - var(--rfs) * 2.55));width:var(--cw);height:calc(var(--cw) * .53);display:block;touch-action:none}   /* يتّسع حتى 250 ويترك مكان خانة القراءة على الشاشات الضيقة */
+.scope-col{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0}
+.scope-mini .read{direction:var(--tdir);flex:none;width:calc(var(--rfs) * 2.55);text-align:center;line-height:1}   /* يتسع لـ «200+» */
+.scope-mini b{display:block;font-size:var(--rfs);font-weight:800;letter-spacing:-.02em;direction:ltr;unicode-bidi:isolate}   /* «200+» لا «+200» في العربية */
+.scope-mini small{font-size:12px;color:var(--mist);margin-inline-end:3px}
+.scope-mini em{display:block;margin-top:4px;font-style:normal;font-size:12px;font-weight:700;overflow-wrap:anywhere}   /* اسم المنطقة الطويل ينزل سطرًا ولا يوسّع اللوح */
+[data-zone=free]{color:var(--mint)} [data-zone=slow]{color:var(--apricot)} [data-zone=stop]{color:var(--coral)} [data-zone=none]{color:var(--dim)}
+
+/* ───────── عصا القيادة ───────── */
+.stick{position:relative;width:var(--stick);height:var(--stick);border-radius:50%;touch-action:none;
+  background:radial-gradient(circle at 50% 45%,var(--well2),var(--well) 62%,#161022);border:1px solid var(--line);
+  box-shadow:inset 0 0 28px rgba(0,0,0,.45)}
+.stick svg.ring{position:absolute;inset:0;width:100%;height:100%;color:var(--line);pointer-events:none}
+.stick .rod{position:absolute;left:50%;top:50%;width:0;height:3px;transform-origin:0 50%;background:var(--mint);opacity:.0;border-radius:2px;pointer-events:none}
+.stick .knob{position:absolute;left:50%;top:50%;width:34%;height:34%;margin:-17% 0 0 -17%;border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle at 38% 32%,#b9f7e6,var(--mint) 55%,#2fae8f);box-shadow:0 3px 10px rgba(0,0,0,.5),0 0 calc(var(--mag,0)*26px) rgba(111,227,193,.7);
+  transition:box-shadow .08s}
+.stick.rest .knob{transition:transform .14s cubic-bezier(.2,.8,.3,1)}
+.stick[aria-disabled=true]{opacity:.45}
+.stick .knob.face{background-size:cover;background-position:center;border:3px solid var(--mint)}      /* صورة السائق الصغير على المقبض */
+
+/* ───────── شريط الرأس: تحت الرادار مباشرة ، بعرضه ، والمنتصف = أمام ───────── */
+.headpad{position:relative;width:100%;min-width:120px;height:40px;border-radius:20px;touch-action:none;background:var(--ink);border:1px solid var(--line);direction:ltr}
+.headpad .rail{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;color:var(--line)}
+.headpad .thumb{position:absolute;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;pointer-events:none;display:grid;place-items:center;font-size:11px;font-weight:800;color:#1d1238;
+  background:radial-gradient(circle at 38% 32%,#e5dcff,var(--lilac) 60%,#7e68d6);box-shadow:0 2px 8px rgba(0,0,0,.5)}
+.headpad[aria-disabled=true]{opacity:.4}
+.lbl{font-size:12px;color:var(--mist);font-weight:600}
+
+/* ───────── أزرار الدفة ───────── */
+.seg{display:flex;width:100%;border-radius:12px;background:var(--well);border:1px solid var(--line);padding:3px;gap:3px;direction:var(--tdir)}
+.seg button{flex:1 1 auto;padding:0 4px;height:34px;border-radius:9px;font-size:13px;font-weight:700;color:var(--mist)}      /* auto: الاسم الأطول (Medium) يأخذ مساحة أكبر */
+.seg button[aria-pressed=true]{background:var(--lilac);color:#1d1238}
+.quick{display:flex;gap:8px;width:100%}
+.quick button{flex:1;min-width:0;padding:0 2px;height:42px;border-radius:12px;background:var(--well);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;gap:4px;color:var(--chalk);font-size:12px;font-weight:800}
+.quick button:active{background:var(--well2)}
+.quick button[disabled]{opacity:.4}
+
+/* ───────── شريط التبويبات ───────── */
+.tabs{flex:0 0 auto;display:flex;border-top:1px solid var(--line);background:var(--well);padding-bottom:var(--sab);direction:var(--tdir)}
+.tabs button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0 7px;font-size:12px;font-weight:700;color:var(--mist)}
+.tabs button[aria-pressed=true]{color:var(--chalk)}
+.tabs button[aria-pressed=true] svg{color:var(--lilac)}
+
+/* ───────── الألواح المنزلقة ───────── */
+.scrim{position:absolute;inset:0;z-index:8;background:rgba(8,5,14,.55);opacity:0;pointer-events:none;transition:opacity .2s}
+.app[data-sheet] .scrim{opacity:1;pointer-events:auto}
+.sheet{position:absolute;z-index:9;inset:auto 0 0 0;height:84vh;height:min(84dvh,720px);background:var(--well);border-radius:22px 22px 0 0;border-top:1px solid var(--line);
+  transform:translateY(105%);transition:transform .26s cubic-bezier(.2,.8,.2,1);display:flex;flex-direction:column;visibility:hidden}
+.sheet.open{transform:none;visibility:visible}
+.sheet header{flex:none;display:flex;align-items:center;gap:8px;padding:14px 16px 8px}
+.sheet header h2{margin:0;font-size:18px;font-weight:800;flex:1}
+.sheet .body{flex:1;min-height:0;overflow:auto;padding:4px 16px calc(18px + var(--sab));-webkit-overflow-scrolling:touch;touch-action:pan-y}
+.sheet .x{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--well2)}
+.sec{margin:16px 0 8px;font-size:13px;font-weight:800;color:var(--lilac)}
+.sec:first-child{margin-top:4px}
+.card{background:var(--well2);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.card+.card{margin-top:8px}
+.row{display:flex;align-items:center;gap:10px}
+.row .grow{min-width:0}
+.hint{font-size:12px;color:var(--mist);margin:2px 0 0;line-height:1.5}
+.btn{min-height:42px;padding:0 16px;border-radius:12px;background:var(--lilac);color:#1d1238;font-weight:800}
+.btn.ghost{background:var(--well);color:var(--chalk);border:1px solid var(--line)}
+.btn.warn{background:var(--coral);color:#2a0710}
+.btn[disabled]{opacity:.45}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--well);font-weight:700;font-size:13px;color:var(--mist)}
+.chips button[aria-pressed=true]{background:var(--lilac);border-color:var(--lilac);color:#1d1238}
+
+/* مقابض الضبط */
+.set{padding:10px 0;border-bottom:1px solid var(--line)}
+.set:last-child{border-bottom:0}
+.set.dim{opacity:.45}.set.dim input{cursor:not-allowed}
+.set .top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.set .top b{font-weight:700;font-size:14px}
+.set .top span{color:var(--mint);font-weight:800}
+input[type=range]{width:100%;direction:ltr;height:30px;background:none;-webkit-appearance:none;appearance:none;margin:2px 0 0;touch-action:pan-y}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:var(--line)}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:var(--line)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-9px;border-radius:50%;background:var(--lilac);border:0;box-shadow:0 1px 5px rgba(0,0,0,.5)}
+input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:var(--lilac);border:0}
+.sw{position:relative;width:48px;height:28px;border-radius:14px;background:var(--line);flex:none;transition:background .15s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--chalk);transition:transform .15s}
+.sw[aria-checked=true]{background:var(--mint)} .sw[aria-checked=true]::after{transform:translateX(20px);background:#0e3a2d}
+
+/* الأوضاع */
+.mrow{display:flex;align-items:center;gap:12px;width:100%;text-align:start;padding:12px 14px;border-radius:14px;background:var(--well2);border:1px solid var(--line)}
+.mrow+.mrow{margin-top:8px}
+.mrow .ic{width:40px;height:40px;border-radius:12px;background:var(--well);display:grid;place-items:center;color:var(--mist);flex:none}
+.mrow b{display:block;font-size:15px}
+.mrow small{color:var(--mist);font-size:12px}
+.mrow[aria-pressed=true]{border-color:var(--mint);background:rgba(111,227,193,.09)}
+.mrow[aria-pressed=true] .ic{background:var(--mint);color:#0e3a2d}
+.mrow[disabled]{opacity:.45}
+.ldots{display:flex;gap:10px;direction:ltr}                                          /* يسار الخط ووسطه ويمينه كما تراها السيارة */
+.ldots i{width:20px;height:20px;border-radius:50%;background:var(--chalk);border:2px solid var(--line)}
+.ldots i.on{background:#000;border-color:var(--mint);box-shadow:0 0 0 3px rgba(111,227,193,.3)}
+.swatches{display:flex;gap:8px;flex-wrap:wrap}
+.swatches button{width:38px;height:38px;border-radius:50%;border:2px solid rgba(255,255,255,.18)}
+.swatches button.off{background:var(--well)!important;display:grid;place-items:center;color:var(--mist)}
+
+/* الرادار الكبير */
+.stat{display:flex;gap:8px;margin-top:10px}
+.stat>div{flex:1;background:var(--well2);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.stat small{display:block;color:var(--mist);font-size:12px}
+.stat b{font-size:17px}
+.diag{font-size:12px;color:var(--mist);line-height:1.9;direction:ltr;text-align:left;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+
+/* رسالة عائمة */
+.toast{position:absolute;z-index:20;left:50%;bottom:calc(88px + var(--sab));transform:translate(-50%,16px);opacity:0;pointer-events:none;
+  padding:9px 16px;border-radius:12px;background:var(--well2);border:1px solid var(--line);font-weight:700;font-size:13px;max-width:88%;text-align:center;transition:.2s}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.toast[data-k=err]{border-color:var(--coral);color:var(--coral)} .toast[data-k=ok]{border-color:var(--mint)}
+.app[data-sheet] .toast{bottom:auto;top:calc(56px + var(--sat))}      /* فوق اللوح المفتوح لا فوق محتواه */
+
+/* شاشة الاتصال الأولى: السونار يمسح ثم يثبّت */
+.boot{position:absolute;inset:0;z-index:30;display:grid;place-content:center;justify-items:center;gap:14px;text-align:center;padding:24px;background:var(--ink);transition:opacity .45s}
+.boot.gone{opacity:0;pointer-events:none}
+.boot canvas{width:min(70vw,300px);height:auto;aspect-ratio:2/1.1}
+.boot h1{margin:0;font-size:20px;font-weight:800}
+.boot p{margin:0;color:var(--mist);font-size:13px;max-width:30em}
+.boot ol{margin:6px 0 0;padding:0;padding-inline-start:20px;text-align:start;color:var(--mist);font-size:13px;line-height:1.9}
+.boot .btn{margin-top:4px}
+.boot .blang{position:absolute;top:calc(12px + var(--sat));inset-inline-end:calc(12px + var(--sie));height:34px;padding:0 16px;border-radius:999px;
+  background:var(--well);border:1px solid var(--line);font-size:13px;font-weight:700;color:var(--chalk)}
+
+/* ───────── السائق الصغير: «من سيقود اليوم؟» وصورته في الشريط العلوي ───────── */
+.pill.who{width:32px;padding:0;overflow:hidden;justify-content:center;border:2px solid var(--mint)}
+.pill.who img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+/* :not(.pill): صورة السائق في الشريط العلوي (pill who) ليست هذه اللوحة ، وإلا غطّت نقطة الاتصال.
+   الطبقة 11: فوق الألواح (9) وتحت زر الإيقاف (12) ، فيبقى الإيقاف ممكنًا ولو فُتحت الصفحة والروبوت في وضع ذاتي */
+.who:not(.pill){position:absolute;inset:0;z-index:11;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:24px;
+  text-align:center;background:radial-gradient(120% 80% at 50% 30%,#2e2350,var(--ink))}
+.who canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.who h2{position:relative;margin:0;font-size:26px;font-weight:900}
+.who-list{position:relative;display:flex;flex-wrap:wrap;justify-content:center;gap:22px}
+.who-list button{display:flex;flex-direction:column;align-items:center;gap:8px;font-weight:800;font-size:18px}
+.who-list img{width:min(36vw,150px);aspect-ratio:1;border-radius:50%;object-fit:cover;border:5px solid var(--c,var(--mint));
+  box-shadow:0 0 0 7px rgba(255,255,255,.06),0 8px 24px rgba(0,0,0,.5);animation:pbob 1s ease-in-out infinite alternate}
+.who-list button:nth-child(2n) img{animation-delay:-.5s}
+.who .btn{position:relative}
+
+/* ───────── حفلة الرقص فوق الفيديو: الموسيقى والصور والزينة على إيقاع السيارة ───────── */
+.party{position:absolute;inset:0;z-index:2;pointer-events:none;overflow:hidden}
+.party canvas{position:absolute;inset:0;width:100%;height:100%}
+.pfaces{position:absolute;inset:0}
+.pfaces img{position:absolute;width:20%;max-width:92px;aspect-ratio:1;border-radius:50%;object-fit:cover;border:3px solid #fff;
+  box-shadow:0 4px 12px rgba(0,0,0,.45);animation:pbob .5s ease-in-out infinite alternate}
+@keyframes pbob{from{transform:translateY(0) rotate(-8deg)}to{transform:translateY(-14%) rotate(8deg) scale(1.06)}}
+.party .dancer{position:absolute;left:50%;bottom:3%;height:64%;max-width:62%;object-fit:contain;transform-origin:50% 100%;
+  animation:pdance .5s ease-in-out infinite alternate;animation-delay:var(--ph,0ms);filter:drop-shadow(0 6px 10px rgba(0,0,0,.5))}
+@keyframes pdance{from{transform:translateX(-50%) rotate(-7deg)}to{transform:translateX(-50%) rotate(7deg) translateY(-6%)}}
+.pcap{position:absolute;left:50%;top:22%;opacity:0;font-size:clamp(24px,7vmin,42px);font-weight:900;color:#fff;white-space:nowrap;
+  text-shadow:0 3px 0 var(--coral),0 6px 16px rgba(0,0,0,.6)}
+.pcap.on{animation:pcap 2.4s ease-out forwards}
+@keyframes pcap{0%{opacity:0;transform:translate(-50%,0) scale(.4)}14%{opacity:1;transform:translate(-50%,0) scale(1.18)}24%{transform:translate(-50%,0) scale(1)}
+  80%{opacity:1}100%{opacity:0;transform:translate(-50%,-40%) scale(1)}}
+.tool.on{background:var(--mint);color:#0e3a2d}
+
+/* ───────── الصور والفيديو ───────── */
+.tool svg.i .core{fill:var(--coral);stroke:none}
+.tool.rec{background:var(--coral);color:#3a0d15}
+.tool.rec svg.i .core{fill:currentColor}
+.pill.rec{color:var(--coral)}
+.pill.rec i.dot{background:var(--coral);animation:blink 1s ease-in-out infinite}
+.shotflash{position:absolute;inset:0;z-index:2;background:#fff;opacity:0;pointer-events:none}
+.shotflash.go{animation:shotflash .35s ease-out}
+@keyframes shotflash{0%{opacity:.7}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.shotflash.go{animation-duration:.01s}.pill.rec i.dot{animation:none}}
+
+/* ───────── خريطة الغرفة: صغيرة في زاوية الفيديو ، ولمسها يكبّرها فوق الشاشة (يبقى زر الإيقاف ظاهرًا) ───────── */
+.mapbox{position:absolute;z-index:3;right:calc(8px + var(--sar));bottom:8px;width:min(36%,168px);aspect-ratio:1;display:flex;flex-direction:column;
+  border-radius:14px;overflow:hidden;background:rgba(14,10,22,.8);border:1px solid rgba(255,255,255,.1);box-shadow:0 4px 14px rgba(0,0,0,.4)}
+.mapbox canvas{flex:1 1 auto;min-height:0;width:100%;display:block}
+.mapbox .mtap{position:absolute;inset:0;z-index:1;border-radius:inherit}
+.mapbox .mhead,.mapbox .mfoot{display:none}
+.mapbox .mmsg{position:absolute;z-index:2;left:6px;right:6px;bottom:6px;margin:0;padding:4px 6px;border-radius:8px;background:rgba(10,7,16,.82);
+  font-size:11px;font-weight:600;line-height:1.35;text-align:center;color:var(--mist);direction:var(--tdir);pointer-events:none}
+.mapbox.big{position:fixed;z-index:7;inset:calc(52px + var(--sat)) calc(8px + var(--sar)) calc(8px + var(--sab)) calc(8px + var(--sal));
+  width:auto;aspect-ratio:auto;border-radius:18px;background:var(--ink)}      /* معتم: لا تظهر الأزرار من تحته */
+.mapbox.big .mtap{display:none}
+.mapbox.big .mhead{display:flex;align-items:center;gap:8px;padding:8px 8px 4px 14px;padding-inline:14px 8px;direction:var(--tdir)}
+.mapbox.big .mhead b{font-size:15px}
+.mstate{font-size:12px;font-weight:700;color:var(--dim)} .mstate[data-on="1"]{color:var(--mint)}
+.mbtn{height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--well2);font-size:13px;font-weight:700;white-space:nowrap}
+.mbtn.arm{background:var(--coral);border-color:var(--coral);color:#2a0710}
+.mapbox.big .mfoot{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;padding:6px 14px 10px;font-size:12px;color:var(--mist);direction:var(--tdir)}
+.mfoot span::before{content:'';display:inline-block;width:10px;height:10px;border-radius:2px;margin-inline-end:5px;vertical-align:-1px}
+.mfoot .lw::before{background:var(--coral)} .mfoot .lm::before{background:var(--apricot)} .mfoot .lf::before{background:rgba(242,236,251,.28)}
+.mfoot .lp::before{width:14px;height:3px;border-radius:2px;vertical-align:3px;background:var(--lilac)}
+.mfoot small{flex-basis:100%;font-size:11px;color:var(--dim)}
+.mapbox.big .mmsg{left:50%;right:auto;bottom:auto;top:50%;transform:translate(-50%,-50%);width:min(86%,340px);padding:10px 14px;font-size:14px;color:var(--chalk)}
+@media (orientation:portrait) and (max-width:379px){.mapbox{bottom:48px;width:min(33%,168px)}}   /* الشاشات الضيقة: فوق أزرار الفيديو (ستة أزرار نحو 230 بكسل) */
+
+/* ───────── الوجوه: مربع واسم فوق كل وجه في الفيديو (ترسمها 27-faces.js) ───────── */
+.stage>canvas.facecv{position:absolute;inset:0;z-index:1;width:100%;height:100%;pointer-events:none}
+.fmsg{position:absolute;z-index:3;left:50%;top:calc(46px + var(--sat));transform:translateX(-50%);max-width:calc(100% - 24px);margin:0;padding:6px 12px;
+  border-radius:999px;background:rgba(10,7,16,.82);border:1px solid rgba(255,255,255,.08);font-size:12px;font-weight:700;color:var(--chalk);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;direction:var(--tdir);pointer-events:none}
+.stage:has(> .alert:not([hidden])) > .fmsg{visibility:hidden}   /* تنبيه ظاهر (انقطاع ، بطارية…) أهم من سطر حالة الوجوه في المكان نفسه */
+.hint.warn{color:var(--apricot)}
+
+/* ───────── العائلة في الضبط ───────── */
+.fam-list{display:flex;flex-wrap:wrap;gap:12px}
+.fam-kid{display:flex;flex-direction:column;align-items:center;gap:4px;width:76px;font-size:12px;font-weight:700;text-align:center;overflow-wrap:anywhere}
+.fam-kid img,.fam-kid .add{width:64px;height:64px;border-radius:50%;object-fit:cover;border:3px solid var(--line)}
+.fam-kid[aria-pressed=true] img{border-color:var(--mint)}
+.fam-kid .add{display:grid;place-items:center;border-style:dashed;color:var(--mist)}
+.fam-edit{margin-top:12px;padding-top:12px;border-top:1px solid var(--line);display:grid;gap:10px}
+.fam-crop{position:relative;width:min(220px,64vw);aspect-ratio:1;margin:0 auto;border-radius:50%;overflow:hidden;touch-action:none;background:var(--ink);border:3px solid var(--lilac)}
+.fam-crop canvas{width:100%;height:100%;display:block}
+.fam-edit label{display:grid;gap:4px;font-size:13px;font-weight:700}
+.fam-edit input[type=text]{width:100%;height:42px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--well);color:var(--chalk);
+  font:inherit;-webkit-user-select:text;user-select:text}
+.fam-dancer{display:flex;align-items:center;gap:12px;margin-top:4px}
+.fam-dancer img{height:72px;max-width:96px;object-fit:contain}
+
+/* ───────── الوضع الأفقي: الفيديو ملء الشاشة والعناصر فوقه ───────── */
+@media (orientation:landscape){
+  .stage{position:absolute;inset:0;aspect-ratio:auto;max-height:none}
+  .dock{position:absolute;inset:auto 0 0 0;padding:0 calc(14px + var(--sar)) calc(10px + var(--sab)) calc(14px + var(--sal));align-items:flex-end;pointer-events:none;z-index:4}
+  .dock>*{pointer-events:auto}
+  .dock-r{max-width:208px;flex:none;width:208px}
+  .tabs{position:absolute;z-index:5;top:calc(8px + var(--sat));left:50%;transform:translateX(-50%);border:0;background:none;padding:0;gap:6px}
+  .tabs button{width:38px;height:38px;border-radius:50%;padding:0;background:var(--glass);border:1px solid rgba(255,255,255,.08);justify-content:center}
+  .tabs button[aria-pressed=true]{border-color:var(--lilac)}
+  .tabs button span{display:none}
+  .app[data-sheet] .tabs{visibility:hidden}
+  .scope-mini{position:absolute;left:50%;bottom:calc(8px + var(--sab));margin:0;transform:translateX(-50%);padding:6px 12px 6px 8px;border-radius:16px;background:var(--glass);border:1px solid rgba(255,255,255,.08)}
+  .scope-mini canvas{width:148px;height:80px}
+  .scope-mini{--rfs:34px}
+  .scope-col{gap:4px}
+  .veil{place-items:center;padding:24px}
+  .stick{--stick:clamp(110px,40vh,176px)}
+  /* اللوح الجانبي يلتصق ببداية سطر الكتابة (يمينًا في العربية ويسارًا في الإنجليزية) فيبقى زر الإيقاف في الطرف المقابل مكشوفًا فوقه */
+  .sheet{inset:0 auto 0 auto;inset-inline-start:0;width:var(--tw);height:auto;border:0;border-radius:0;border-start-end-radius:22px;border-end-end-radius:22px;
+    border-inline-end:1px solid var(--line);transform:translateX(calc(105% * var(--slide)))}
+  .sheet.open{transform:none}
+  .sheet header{padding-inline-start:calc(16px + var(--sis))}
+  .sheet .body{padding-inline-start:calc(16px + var(--sis))}
+  .toast{bottom:calc(112px + var(--sab))}
+  .app[data-sheet] .toast{top:auto;bottom:calc(24px + var(--sab));left:var(--toastx)}                      /* وسط الجزء الظاهر من الفيديو */
+  .vtools{bottom:auto;top:calc(10px + var(--sat));left:auto;inset-inline-end:calc(8px + var(--sie) + 94px)}      /* بجوار زر الإيقاف (في نهاية سطر الكتابة) */
+  .dock .lbl{padding:1px 10px;border-radius:999px;background:var(--glass)}                                      /* مقروء فوق الفيديو */
+  .party .dancer{bottom:auto;top:15%;height:52%}                                                                  /* فوق لوحة الرادار */
+  .mapbox{right:auto;bottom:auto;top:calc(56px + var(--sat));inset-inline-end:calc(8px + var(--sie));width:min(30vh,150px)}   /* تحت أزرار الفيديو */
+}
+@media (orientation:landscape) and (max-height:430px){
+  .dock{gap:8px}
+  .dock-r{width:176px}
+  .scope-mini canvas{width:120px;height:66px}
+  .scope-mini{--rfs:26px}
+  .seg button{height:30px}
+  .quick button{height:36px}
+  .headpad{height:34px}
+  .headpad .thumb{width:30px;height:30px;margin:-15px 0 0 -15px}
+}
+@media (orientation:landscape) and (max-height:340px){
+  .scope-mini canvas{width:96px;height:53px}
+  .scope-mini{--rfs:22px}
+}
+@media (orientation:landscape) and (max-width:700px){
+  .hud{gap:5px}
+  .pill{padding:0 9px;font-size:12px}
+  .tabs{gap:5px}
+  .tabs button{width:34px;height:34px}
+}
+@media (orientation:portrait) and (max-height:700px){
+  .scope-mini canvas{width:min(46vw,190px);height:calc(min(46vw,190px)*.53)}
+  .scope-mini{--rfs:32px}
+  :root{--stick:clamp(110px,38vmin,170px)}
+}
+@media (max-width:420px){
+  .quick button{font-size:11px;gap:2px}
+  .quick button svg.i{width:18px;height:18px}
+}
+@media (max-width:360px){
+  .seg button{font-size:12px}
+}
+@media (max-width:359px){
+  .quick{gap:5px}
+  .quick button svg.i{width:16px;height:16px}
+}
+@media (orientation:portrait) and (max-height:600px){
+  .scope-mini{margin-top:6px;padding:5px 12px 5px 8px}
+  .headpad{height:34px}
+  .headpad .thumb{width:30px;height:30px;margin:-15px 0 0 -15px}
+  .scope-mini canvas{width:min(38vw,132px);height:calc(min(38vw,132px)*.53)}
+  .scope-mini{--rfs:26px}
+  .dock{padding-top:6px;padding-bottom:4px}
+  .dock-l,.dock-r{gap:6px}
+  .seg button{height:30px}
+  .quick button{height:38px}
+  .tabs button{padding:5px 0 4px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ───────── المتصفح: للمشاهدة فقط (التطبيق وحده يقود) ─────────
+   data-role="viewer" على .app: الفيديو والبيانات والصور والتسجيل والوجوه وزر الإيقاف. أدوات التحكم تختفي ،
+   والروبوت نفسه يرفض أوامرها من المتصفح (bridge_core.h) فالإخفاء هنا للوضوح لا للحماية. */
+.viewbar{display:none}
+.app[data-role="viewer"] :is(.dock,.tabs,.headpad,#btnMap,#mapBox,#pWho,#btnMusic,#whoSheet,.sheet,.scrim){display:none!important}
+.app[data-role="viewer"] .pill.mode{cursor:default}
+.app[data-role="viewer"] .stage{max-height:60vh;max-height:60dvh}
+.app[data-role="viewer"] .viewbar{display:flex;align-items:center;gap:12px;margin:auto calc(12px + var(--sar)) calc(10px + var(--sab)) calc(12px + var(--sal));
+  padding:10px 12px 10px 14px;border-radius:18px;background:var(--well);border:1px solid var(--line);direction:var(--tdir)}
+.vb-info{display:flex;align-items:center;gap:10px;flex:1 1 auto;min-width:0}
+.vb-info svg.i{color:var(--lilac)}
+.vb-info b{display:block;font-size:14px;line-height:1.3}
+.vb-info small{display:block;font-size:12px;line-height:1.35;color:var(--mist)}
+.vb-data{flex:none;text-align:center;line-height:1.1}
+.vb-data small{display:block;font-size:11px;color:var(--mist)}
+.vb-data b{font-size:20px;font-weight:800;direction:ltr;unicode-bidi:isolate}
+.vb-lang{flex:none;height:34px;padding:0 12px;border-radius:17px;background:var(--well2);border:1px solid var(--line);color:var(--chalk);font:700 13px/1 var(--font)}
+@media (orientation:landscape){
+  .app[data-role="viewer"] .stage{max-height:none}
+  /* أسفل بداية سطر الكتابة ، بعيدًا عن الرادار الصغير في الوسط: سطران صغيران (للمشاهدة فقط ؛ الاتجاه واللغة) */
+  .app[data-role="viewer"] .viewbar{position:absolute;z-index:4;margin:0;bottom:calc(8px + var(--sab));inset-inline-start:calc(8px + var(--sis));
+    max-width:calc(50% - 150px);flex-wrap:wrap;row-gap:4px;column-gap:8px;padding:6px 8px 6px 10px;border-radius:16px;
+    background:var(--glass);border-color:rgba(255,255,255,.08)}
+  .vb-info{flex:1 0 100%;gap:6px}
+  .vb-info svg.i{width:18px;height:18px}
+  .vb-info b{font-size:13px;white-space:nowrap}
+  .vb-info small{display:none}
+  .vb-data{display:flex;align-items:baseline;gap:5px}
+  .vb-data b{font-size:15px}
+  .vb-lang{margin-inline-start:auto;height:28px;padding:0 10px;font-size:12px}
+}
