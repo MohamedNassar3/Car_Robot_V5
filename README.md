@@ -3,9 +3,12 @@
 > **In English:** firmware, control page and Android app for YAYA_SENO, a small family robot car (Arduino Uno + ESP32-S3 camera).
 > The phone app drives; any browser on the robot's own Wi-Fi can watch the live video at the same time. The camera board also draws a
 > room map from the sonar and gyro, and recognises the family's faces on the chip itself: no cloud, no internet, photos never leave the robot.
+> **Try it in your browser, no robot needed:** [interactive demo](https://huggingface.co/spaces/NASSAR30/Car_Robot_V5).
 > The page and the app are in English and Arabic; the documentation below is in Arabic. Set your own `AP_PASSWORD` in
 > `esp32cam/NASSAR_CAR_ESP32/CameraWebServer_AP.h` before building. Third-party code: [THIRD_PARTY.md](THIRD_PARTY.md).
 > The code is published for reading: no licence is granted, and all rights are reserved (third-party parts keep their own licences).
+
+**جرّبه الآن في متصفحك بلا روبوت:** [العرض التجريبي](https://huggingface.co/spaces/NASSAR30/Car_Robot_V5).
 
 البرامج الثلاثة لروبوت YAYA_SENO في مجلد واحد، جاهزة للبناء والرفع من **VS Code** بإضافة **PlatformIO**:
 
