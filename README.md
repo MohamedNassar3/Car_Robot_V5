@@ -54,8 +54,8 @@ The detailed guide below, including troubleshooting, is in Arabic.
 
 ## Status (December 2026)
 
-- **Working on the real car:** driving from the app, gyro turns, shared video, face recognition, obstacle avoidance, follow, the collision guard and the room map.
-- **Not yet tested on the real car:** the top-speed measurement, and settings surviving a power-off.
+- **Working on the real car:** driving from the app, gyro turns, shared video, face recognition, obstacle avoidance, follow, the collision guard, the room map, and settings that survive a power-off.
+- **Not yet tested on the real car:** the top-speed measurement.
 - The map is approximate, because the car has no wheel encoders.
 
 ## Licence
@@ -335,4 +335,6 @@ PlatformIO يعمل على **المشروع النشط**. اختره من شري
 
 ملاحظة: هذه الاختبارات بلا عتاد شُغّلت قبل إضافة دعم MPU6050 ولوحة ESP32-S3. وملفا `uno/firmware/NASSAR_CAR_V2.uno.hex` و`.elf` صارا الآن البناء الأحدث نفسه (30 نوفمبر 2026، وفيه إصلاح تأخر سيرفو الرأس) الذي جُرّب على الروبوت الحقيقي ونجح.
 
-**ما لم يُختبر بعد على الروبوت:** قياس السرعة القصوى ودقته على أرضك وجدارك، وحفظ الإعدادات في ذاكرة EEPROM الحقيقية.
+**حفظ الإعدادات بعد إطفاء السيارة:** جُرّب على الروبوت ويعمل ✓.
+
+**ما لم يُختبر بعد على الروبوت:** قياس السرعة القصوى ودقته على أرضك وجدارك.
