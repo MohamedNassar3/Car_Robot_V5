@@ -54,8 +54,8 @@ The detailed guide below, including troubleshooting, is in Arabic.
 
 ## Status (December 2026)
 
-- **Working on the real car:** driving from the app, gyro turns, shared video, face recognition, obstacle avoidance, follow and the collision guard.
-- **Tested in simulation, still to be confirmed on the real car:** the accuracy of the room map.
+- **Working on the real car:** driving from the app, gyro turns, shared video, face recognition, obstacle avoidance, follow, the collision guard and the room map.
+- **Not yet tested on the real car:** the top-speed measurement, and settings surviving a power-off.
 - The map is approximate, because the car has no wheel encoders.
 
 ## Licence
@@ -312,7 +312,8 @@ PlatformIO يعمل على **المشروع النشط**. اختره من شري
 - **البناء بالأدوات الجديدة:** ينجح بلا أخطاء: الأردوينو (atmelavr 5.3.0) ، ولوحة S3 مع ذكاء الوجوه (4,698,760 بايت من 6,684,672 ، مع ESP-DL من مصدرها) وبدونه (1,238,448) ، ولوحة WROVER (1,259,207 من 3,145,728) ، وتطبيق أندرويد.
 - **الصفحة في متصفح حقيقي أمام روبوت محاكى:** 253 فحصًا لوضع المشاهد والفيديو المشترك وظهور الأسماء على الحاسوب ، و73 للوجوه ، و45 للخريطة ، و31 للصور والفيديو ، على مقاسات من 320 إلى 390 عموديًا وأفقيًا وبالعربية والإنجليزية. ومنها أن زر **Stop** يبقى في المتناول فوق كل لوح (أصلحتُ لوح «من سيقود اليوم؟» الذي كان يغطيه).
 - **اختبارات المنطق على الحاسوب** (Zig 0.17.1 على ويندوز ، مع كاشف السلوك غير المعرَّف وفحص حدود المصفوفات): الجسر 233 ، الخريطة 74 ، الوجوه 170 ، مفتاح التطبيق 27 ، البث لعدة مشاهدين 61 ، كلها ناجحة. أول تشغيل كشف خطأين صغيرين في الكود وأصلحتُهما (إيقاف «غادر الجميع الشبكة» كان يتأخر 100ms ، ودرجة تشابه تُكتب لوجه بلا اسم). والخريطة على 5 دقائق من روبوت افتراضي طابقت نسخة محاكي الصفحة إلا فروق تقريب الكسور.
-- **ما لم يُختبر بعد على الروبوت:** الخريطة مع السونار والعجلات الحقيقية (يلزمها بطارية مشحونة) ، ولوحة WROVER القديمة بالنواة 4.0.0.
+- **الخريطة على الروبوت:** جُرّبت مع السونار والعجلات الحقيقية وتعمل ✓.
+- **ما لم يُختبر بعد على الروبوت:** لوحة WROVER القديمة بالنواة 4.0.0.
 
 ### التجربة على الروبوت الحقيقي (17 و18 نوفمبر 2026)
 
