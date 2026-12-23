@@ -1,12 +1,70 @@
-# NASSAR CAR — المشروع كاملًا في VS Code
+# NASSAR CAR: the robot car that knows your name
 
-> **In English:** firmware, control page and Android app for YAYA_SENO, a small family robot car (Arduino Uno + ESP32-S3 camera).
-> The phone app drives; any browser on the robot's own Wi-Fi can watch the live video at the same time. The camera board also draws a
-> room map from the sonar and gyro, and recognises the family's faces on the chip itself: no cloud, no internet, photos never leave the robot.
-> **Try it in your browser, no robot needed:** [interactive demo](https://huggingface.co/spaces/NASSAR30/Car_Robot_V5).
-> The page and the app are in English and Arabic; the documentation below is in Arabic. Set your own `AP_PASSWORD` in
-> `esp32cam/NASSAR_CAR_ESP32/CameraWebServer_AP.h` before building. Third-party code: [THIRD_PARTY.md](THIRD_PARTY.md).
-> The code is published for reading: no licence is granted, and all rights are reserved (third-party parts keep their own licences).
+**Meet YAYA_SENO, a little robot car with a big personality.**
+
+Show it a face it has learned, and it puts a name on the screen and says hi. Let it explore a room, and it draws a map as it goes. Ask it to dance, and it puts on a one-minute show with music and lights.
+
+All of this runs on two small boards, an **Arduino Uno** and an **ESP32-S3** with a camera. The car makes its own Wi-Fi network, so there is no cloud, no account and no internet, and the family photos it learns from stay on the car.
+
+You don't need the robot to meet it. Open the demo and take it for a drive:
+
+**[▶ Try it in your browser, no robot needed](https://huggingface.co/spaces/NASSAR30/Car_Robot_V5)** · **[العربية: الشرح الكامل](#arabic)**
+
+## What it does
+
+- **Live video on three devices at once:** the Android app and two browsers.
+- **Safe control:** only the Android app can drive. Any browser on the car's Wi-Fi can watch, take photos, record and press Stop.
+- **Face recognition on the chip:** the ESP32-S3 matches faces to photos you add in the app. The photos are stored on the car and never go to the internet.
+- **Room map:** in obstacle avoidance mode, the camera board draws the room and the car's path from the sonar and the gyro.
+- **Collision guard:** the stopping distance grows with the car's speed.
+- **Driving modes:** manual, line tracking, obstacle avoidance, follow, and a one-minute dance with music.
+- **Precise turns:** the gyro measures 90° and 180° turns.
+- **English and Arabic** in the control page and the app.
+
+## How it fits together
+
+```
+Android app (drives) ─┐
+                      ├─ car's own Wi-Fi ─ ESP32-S3 camera board ─ serial ─ Arduino Uno
+Browser (watches) ────┘                    page, video, map, faces          motors, sonar, gyro, lights
+```
+
+| Folder | What is inside |
+|---|---|
+| `uno/` | Arduino Uno firmware 2.3: motors, sonar, gyro, collision guard, driving modes |
+| `esp32cam/` | ESP32-S3 firmware: Wi-Fi, shared video, control page, room map, face recognition |
+| `android/` | Android app 1.3 (Android 7 or later) |
+| `demo/` | The browser demo: the real control page with a simulated car |
+| `tests/` | Automated tests that run without the robot |
+
+## Quick start
+
+1. Install **VS Code** with the **PlatformIO IDE** extension, then open `YAYA_SENO_CAR.code-workspace`.
+2. Set your own `AP_PASSWORD` in `esp32cam/NASSAR_CAR_ESP32/CameraWebServer_AP.h`.
+3. Move the switch on the shield to **Upload**. Upload the `uno` project to the Arduino and the `esp32cam` project to the camera board, each through its own USB port. Always update both boards together.
+4. Move the switch back to **Cam** and turn the car on.
+5. On Windows, run `android/build_apk.cmd` to build the app, then install it on your phone. The app uses the password from step 2.
+6. Join the `YAYA_SENO` Wi-Fi. Drive from the app, or open `http://192.168.4.1/` in a browser to watch.
+
+The detailed guide below, including troubleshooting, is in Arabic.
+
+## Status (December 2026)
+
+- **Working on the real car:** driving from the app, gyro turns, shared video, face recognition, obstacle avoidance, follow and the collision guard.
+- **Tested in simulation, still to be confirmed on the real car:** the accuracy of the room map.
+- The map is approximate, because the car has no wheel encoders.
+
+## Licence
+
+The code is published for reading: no licence is granted, and all rights are reserved. Third-party parts keep their own licences, listed in [THIRD_PARTY.md](THIRD_PARTY.md).
+
+Questions and ideas are welcome in [Issues](https://github.com/MohamedNassar3/Car_Robot_V5/issues).
+
+---
+
+<a id="arabic"></a>
+
+# NASSAR CAR — المشروع كاملًا في VS Code
 
 **جرّبه الآن في متصفحك بلا روبوت:** [العرض التجريبي](https://huggingface.co/spaces/NASSAR30/Car_Robot_V5).
 
