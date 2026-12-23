@@ -10,6 +10,10 @@ You don't need the robot to meet it. Open the demo and take it for a drive:
 
 **[▶ Try it in your browser, no robot needed](https://huggingface.co/spaces/NASSAR30/Car_Robot_V5)** · **[العربية: الشرح الكامل](#arabic)**
 
+[![YAYA_SENO in the browser demo: the car greets a person by name, explores the room while the phone draws a map, then dances](docs/yaya_seno_demo.gif)](https://huggingface.co/spaces/NASSAR30/Car_Robot_V5)
+
+*The browser demo at double speed: the car says hi to Omar, explores while the phone draws the map, then dances. The room and the people are simulated.*
+
 ## What it does
 
 - **Live video on three devices at once:** the Android app and two browsers.
