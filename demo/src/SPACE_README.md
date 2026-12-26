@@ -6,18 +6,31 @@ colorTo: green
 sdk: static
 app_file: index.html
 pinned: false
-short_description: Drive a camera robot car in a simulated room
+short_description: Drive a robot car that maps its room, in your browser
+tags:
+  - robotics
+  - esp32
+  - arduino
+  - simulation
+  - obstacle-avoidance
 ---
 
-# YAYA_SENO robot car: interactive demo
+# Meet YAYA_SENO, the robot car you can drive right now
 
-Drive a simulated camera car from the same web page that runs on the real robot. The phone screen drives, the laptop screen only watches.
+**A little robot car with a big personality. You don't need the robot to play with it.**
 
-- **Avoid obstacles**: the car drives itself, and the phone draws a map of the room from the sonar and the gyro.
-- **Faces**: names above the two children it knows, and "Who is this?" above the visitor.
-- **Line following, following a person, five dances and a sonar sweep.**
-- **Photos and video** from either screen are saved to your device.
-- English and Arabic.
+The phone on the left drives. The laptop beside it watches the same live video. Below them is the room, with one small car waiting for you to take the wheel. Drag the stick, or use the arrow keys, and go.
+
+## Six things to try
+
+1. **Let it explore.** Press *Avoid obstacles*: the car drives itself while the phone draws a map of the room.
+2. **Introduce it to people.** Press *Look at the next person*: it greets Sara and Omar by name, and asks who the visitor is.
+3. **Make it dance.** Five routines with lights, and the phone plays the music.
+4. **Play follow the leader.** Press *Follow someone*, then drag Omar around the room.
+5. **Put it on the line.** Press *Follow the line* and watch it go round the black circle.
+6. **Be the camera crew.** Take a photo or record a video from either screen. It is saved to your device.
+
+Everything works in English and Arabic.
 
 ## What is real here
 

@@ -4,9 +4,9 @@
 
 | المجلد | الإصدار | ما فيه |
 |---|---|---|
-| `esp-dl/` | 3.3.13 | مكتبة الذكاء نفسها ([espressif/esp-dl](https://github.com/espressif/esp-dl)) من مصدرها ، مبنية بكل العمليات |
-| `human_face_detect/` | 0.5.1 | كشف الوجوه ونقاطها الخمس ، والنموذجان `human_face_detect_msr_s8_v1` + `human_face_detect_mnp_s8_v1` |
-| `human_face_recognition/` | 0.3.3 | بصمة الوجه للتعرّف ، والنموذج `human_face_feat_mfn_s8_v1` |
+| `esp-dl/` | 3.3.17 | مكتبة الذكاء نفسها ([espressif/esp-dl](https://github.com/espressif/esp-dl)) من مصدرها ، مبنية بكل العمليات |
+| `human_face_detect/` | 0.5.3 | كشف الوجوه ونقاطها الخمس ، والنموذجان `human_face_detect_msr_s8_v1` + `human_face_detect_mnp_s8_v1` |
+| `human_face_recognition/` | 0.3.4 | بصمة الوجه للتعرّف ، والنموذج `human_face_feat_mfn_s8_v1` |
 
 ## لماذا نبني ESP-DL من مصدرها؟
 
@@ -15,14 +15,17 @@
 لذلك:
 
 - `esp-dl/` هو مصدر الحزمة الرسمية من [سجل مكوّنات Espressif](https://components.espressif.com/components/espressif/esp-dl) كما هو
-  (فُحصت ملفاته الـ489 مقابل `CHECKSUMS.json` الرسمي) ، بأجزاء ESP32-S3 فقط (بلا نوى الشرائح الأخرى ، وبلا المكتبات الثنائية لقارئ النماذج:
-  النواة تأتي بـ `libfbs_model.a` نفسها).
-- `esp-dl/gen/` جداول ولّدها سكربت Espressif الرسمي `cmake/compile_finalize.py` في وضع «كل العمليات» للشريحة esp32s3 (الأمر في آخر هذا الملف).
-- `esp-dl/library.json` (من عندي) يترجم المصادر نفسها التي يترجمها `CMakeLists.txt` الرسمي للشريحة ، بخياراته نفسها (`-O3 -ffast-math`).
+  (فُحصت ملفاته الـ421 مقابل `CHECKSUMS.json` الرسمي) ، بأجزاء ESP32-S3 فقط (بلا نوى الشرائح الأخرى ، وبلا مجلد الصوت ، وبلا المكتبات
+  الثنائية لقارئ النماذج: النواة تأتي بـ `libfbs_model.a` نفسها).
+- `esp-dl/gen/` جداول ولّدها سكربت Espressif الرسمي `spec/generate.py` في وضع «كل العمليات» (بلا `--strip`) للشريحة esp32s3 (الأمر في آخر هذا الملف):
+  الـ80 عملية كلها مسجّلة ، وكل نوى الالتفاف وعمليات العناصر.
+- `esp-dl/library.json` (من عندي) يترجم المجلدات نفسها التي يترجمها `CMakeLists.txt` الرسمي للشريحة (16 مجلدًا) ، بخياراته نفسها (`-O3 -ffast-math`).
+- `esp-dl/own_headers.py` (من عندي): رؤوس ESP-DL في النواة أقدم من هذا الإصدار ، وPlatformIO يضع مجلداتها قبل مجلدات المكتبة حين يترجم
+  المكتبة نفسها ، فهذا السكربت يحذفها من ترجمة المكتبة وحدها. أما مكتبتا الوجوه و`face_glue.cpp` فتريان رؤوس المكتبة أولًا.
 - `scripts/pio_face_link.py` يُخرج النسخة المختصرة من الربط فلا تتعارض النسختان.
-- رؤوس ESP-DL في النواة مطابقة بايتًا ببايت لرؤوس هذا المصدر (204 ملفات) ، فبقية البرنامج يترجم كما هو.
 
-الأثر: نحو 720KB إضافية في البرنامج (4.7MB من 6.4MB متاحة).
+الأثر: البرنامج كله 4,300,788 بايت من 6,684,672 متاحة (64.3%) ، أصغر بنحو 400KB مما كان مع 3.3.13. والذاكرة 25.6%.
+النموذجان يعملان على نواة واحدة كما كانا (`Model::run()` يعمل افتراضيًا على نواة واحدة ، ولا تُنشأ مهمة النواة الثانية).
 
 ## الحزم والتضمين
 
@@ -31,16 +34,15 @@
 
 ## إعادة توليد جداول `gen/` (عند ترقية ESP-DL فقط)
 
-بعد تنزيل الحزمة الجديدة وفكّها في مجلد `<pkg>`:
+بعد تنزيل الحزمة الجديدة وفكّها في مجلد `<pkg>` (يحتاج Python مع `pyyaml` ، وهو في Python الخاص بـ PlatformIO):
 ```
-python -I <pkg>/cmake/compile_finalize.py --ops <pkg>/spec/ops.yml --kernels <pkg>/spec/kernels.yml --conv-yml <pkg>/spec/select/Conv.yml
-  --target esp32s3 --component-dir <pkg> --header gen/dl_compile_config.h --srcs gen/dl_compile_srcs.cmake --kernel-inc gen/dl_kernel.inc
-  --conv-select gen/dl_conv_select.inc --module-includes-inc gen/dl_module_includes.inc --module-register-inc gen/dl_module_register.inc
+python -I <pkg>/spec/generate.py --target esp32s3 --out-dir gen
 ```
-ثم حدّث قائمة المصادر في `esp-dl/library.json` من `gen/dl_compile_srcs.cmake`.
+ثم انسخ `gen/dl_module_register.inc` و`gen/select/` إلى `esp-dl/gen/` ، وطابِق `srcFilter` في `esp-dl/library.json` مع `SRC_DIRS`
+في `CMakeLists.txt` الرسمي للشريحة esp32s3.
 
 ## License / الرخصة
 
 ESP-DL and both face components are © Espressif Systems (Shanghai) Co., Ltd., released under the **MIT License**; each folder keeps its
-original `LICENSE` file. They are redistributed here unmodified, apart from the added `library.json` build descriptors and the generated
-`esp-dl/gen/` tables (produced by Espressif's own `compile_finalize.py`).
+original `LICENSE` file. They are redistributed here unmodified, apart from the added `library.json` build descriptors, the small
+`esp-dl/own_headers.py` build script and the generated `esp-dl/gen/` tables (produced by Espressif's own `spec/generate.py`).

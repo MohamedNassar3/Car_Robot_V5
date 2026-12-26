@@ -1,0 +1,11 @@
+/* Generated packed Add select rows for esp32s3. Do not edit. */
+    {0x00, (void (*)())(dl_tie728_s8_add_n_n_unaligned)},
+    {0x01, (void (*)())(dl_tie728_s16_add_n_n_unaligned)},
+    {0x02, (void (*)())(dl_c_f32_add_n_n)},
+    {0x04, (void (*)())(dl_tie728_s8_add_n_1_unaligned)},
+    {0x05, (void (*)())(dl_tie728_s16_add_n_1_unaligned)},
+    {0x06, (void (*)())(dl_c_f32_add_n_1)},
+    {0x10, (void (*)())(dl_tie728_s8_add_n_n)},
+    {0x11, (void (*)())(dl_tie728_s16_add_n_n)},
+    {0x14, (void (*)())(dl_tie728_s8_add_n_1)},
+    {0x15, (void (*)())(dl_tie728_s16_add_n_1)},

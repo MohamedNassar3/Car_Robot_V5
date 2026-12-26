@@ -11,6 +11,11 @@
     <string name="join_wait">Choose %1$s in the window that appears…</string>
     <string name="join_failed">The phone did not join %1$s. Is the robot switched on and close by?</string>
     <string name="hint">The app opens the robot’s page at %1$s by itself as soon as it finds the robot.</string>
+    <string name="local_title">Allow the app to reach the robot</string>
+    <string name="local_msg">Android asks before an app talks to devices on a Wi-Fi network. Tap Allow, then choose Allow in the window that appears. The app talks only to the robot.</string>
+    <string name="local_refused">Access to the robot is turned off. Open the app’s settings, then Permissions → Nearby devices → Allow.</string>
+    <string name="local_allow">Allow</string>
+    <string name="local_settings">Open the app’s settings</string>
     <string name="exit_again">Press back again to close the app</string>
     <string name="pick_photo">Choose a photo</string>
     <string name="no_picker">This phone has no app for choosing photos.</string>

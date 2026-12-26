@@ -119,7 +119,7 @@ const I18N = {
     /* العائلة: صور الأطفال */
     's.family': 'Family',
     'fam.h': 'Add your children’s photos. They are saved on the robot itself, never on the internet, and any phone on the robot’s Wi-Fi shows them.',
-    'fam.add': 'Add a child', 'fam.photo': 'Choose a photo', 'fam.zoom': 'Zoom',
+    'fam.add': 'Add a child', 'fam.photo': 'Choose a photo', 'fam.cam': 'Take a photo', 'fam.zoom': 'Zoom',
     'fam.crop.h': 'Drag the photo and use the slider to put the face in the middle of the circle.',
     'fam.name.en': 'Name in English', 'fam.name.ar': 'Name in Arabic',
     'fam.nick.en': 'Nickname in English (optional)', 'fam.nick.ar': 'Nickname in Arabic (optional)',
@@ -283,7 +283,7 @@ const I18N = {
     /* العائلة: صور الأطفال */
     's.family': 'العائلة',
     'fam.h': 'أضف صور أطفالك. تُحفظ في الروبوت نفسه ولا تُرفع إلى الإنترنت، ويعرضها كل هاتف متصل بشبكة الروبوت.',
-    'fam.add': 'أضف طفلًا', 'fam.photo': 'اختر صورة', 'fam.zoom': 'تكبير',
+    'fam.add': 'أضف طفلًا', 'fam.photo': 'اختر صورة', 'fam.cam': 'التقط صورة', 'fam.zoom': 'تكبير',
     'fam.crop.h': 'اسحب الصورة واستعمل الشريط لتضع الوجه في وسط الدائرة.',
     'fam.name.en': 'الاسم بالإنجليزية', 'fam.name.ar': 'الاسم بالعربية',
     'fam.nick.en': 'اسم الدلع بالإنجليزية (اختياري)', 'fam.nick.ar': 'اسم الدلع بالعربية (اختياري)',

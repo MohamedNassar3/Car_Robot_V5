@@ -44,7 +44,7 @@ def _read_model(path):
 
 
 def pack_pdl3(model_paths, out_path):
-    """نسخة مطابقة لـ pack_models_pdl3 في esp-dl/fbs_loader/pack_espdl_models.py (الإصدار 3.3.13)"""
+    """نسخة مطابقة لـ pack_models_pdl3 في esp-dl/fbs_loader/pack_espdl_models.py (الإصدار 3.3.13 ، وهي كما هي في 3.3.17)"""
     names = [os.path.basename(p) for p in sorted(model_paths)]
     bins = [_read_model(p) for p in sorted(model_paths)]
     n = len(names)

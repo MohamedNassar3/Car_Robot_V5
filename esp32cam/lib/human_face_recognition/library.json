@@ -1,7 +1,7 @@
 {
   "name": "human_face_recognition",
-  "version": "0.3.3",
-  "description": "Espressif human face recognition (MFN face feature, ESP-DL 3.3). Unmodified copy of espressif/human_face_recognition 0.3.3 from the ESP Component Registry; the model is packed and embedded by scripts/pio_face_models.py.",
+  "version": "0.3.4",
+  "description": "Espressif human face recognition (MFN face feature, ESP-DL 3.3). Unmodified copy of espressif/human_face_recognition 0.3.4 from the ESP Component Registry; the model is packed and embedded by scripts/pio_face_models.py.",
   "license": "MIT",
   "homepage": "https://github.com/espressif/esp-dl/tree/master/models/human_face_recognition",
   "frameworks": "arduino",

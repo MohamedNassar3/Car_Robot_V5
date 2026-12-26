@@ -83,6 +83,13 @@
                 android:orientation="vertical"
                 android:visibility="gone">
 
+                <!-- Android 17+: asks for the local network permission (shown only until it is given) -->
+                <Button
+                    android:id="@+id/allow"
+                    style="@style/CarButton.Primary"
+                    android:text="@string/local_allow"
+                    android:visibility="gone" />
+
                 <Button
                     android:id="@+id/connect"
                     style="@style/CarButton.Primary" />

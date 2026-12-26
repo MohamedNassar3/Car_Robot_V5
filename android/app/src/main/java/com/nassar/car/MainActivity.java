@@ -1,11 +1,14 @@
 package com.nassar.car;
 
+import android.Manifest;
 import android.annotation.SuppressLint;
 import android.annotation.TargetApi;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
+import android.content.ClipData;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.graphics.Insets;
 import android.net.Uri;
@@ -15,6 +18,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
+import android.provider.MediaStore;
 import android.provider.Settings;
 import android.util.Log;
 import android.view.DisplayCutout;
@@ -39,6 +43,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 import android.window.OnBackInvokedDispatcher;
 
+import java.io.File;
 import java.util.Locale;
 
 /**
@@ -54,6 +59,8 @@ public final class MainActivity extends Activity implements CarNetwork.Listener 
     private static final String TAG = "NassarCar";
     private static final int PICK_FILE = 7;
     private static final int ASK_STORAGE = 8;
+    private static final int ASK_LOCAL = 9;
+    private static final int TAKE_PHOTO = 10;
     private static final long SEARCH_EVERY_MS = 2500;
     private static final long HELP_AFTER_MS = 4000;
     private static final long EXIT_WINDOW_MS = 2000;
@@ -72,6 +79,12 @@ public final class MainActivity extends Activity implements CarNetwork.Listener 
     private TextView message;
     private TextView status;
     private Button connect;
+    private Button allow;
+    private boolean canJoin;
+    /** Android 17+: the local network permission was asked for since the app came on screen. */
+    private boolean askedLocal;
+    /** Android 17+: refused, and Android no longer shows its window, so only the app's settings can turn it on. */
+    private boolean localRefused;
 
     private String host;
     private String pageUrl;
@@ -81,6 +94,8 @@ public final class MainActivity extends Activity implements CarNetwork.Listener 
     private long lookingSince;
     private long backAt;
     private ValueCallback<Uri[]> pickCallback;
+    /** The photo the camera app is taking for "Family → Take a photo", until it comes back. */
+    private File shotFile;
     private WifiManager.WifiLock fastWifi;
     private MediaSaver media;
     /** Read by the page's bridge on another thread: true while the robot's own page is in the WebView. */
@@ -89,7 +104,7 @@ public final class MainActivity extends Activity implements CarNetwork.Listener 
     private final Runnable searchTick = new Runnable() {
         @Override
         public void run() {
-            if (!started || page == Page.SHOWN || page == Page.LOADING) return;
+            if (!started || page == Page.SHOWN || page == Page.LOADING || needsLocalNetwork()) return;
             net.search();
             main.postDelayed(this, SEARCH_EVERY_MS);
         }
@@ -112,6 +127,7 @@ public final class MainActivity extends Activity implements CarNetwork.Listener 
         message = findViewById(R.id.message);
         status = findViewById(R.id.status);
         connect = findViewById(R.id.connect);
+        allow = findViewById(R.id.allow);
 
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         fitInsideScreen(findViewById(R.id.root));
@@ -149,6 +165,7 @@ public final class MainActivity extends Activity implements CarNetwork.Listener 
     @Override
     protected void onStop() {
         started = false;
+        askedLocal = false;   // coming back (for example from the app's settings) checks again
         main.removeCallbacks(searchTick);
         main.removeCallbacks(showHelp);
         // The page stops manual driving by itself when it is hidden; this is a second, native safety net.
@@ -170,6 +187,7 @@ public final class MainActivity extends Activity implements CarNetwork.Listener 
         ViewGroup parent = (ViewGroup) web.getParent();
         if (parent != null) parent.removeView(web);
         web.destroy();
+        PhotoProvider.clear(this);   // the page that read the children's photos is gone: they leave the phone's cache too
         super.onDestroy();
     }
 
@@ -235,6 +253,13 @@ public final class MainActivity extends Activity implements CarNetwork.Listener 
     }
 
     private void startLooking() {
+        if (needsLocalNetwork()) {
+            main.removeCallbacks(searchTick);
+            main.removeCallbacks(showHelp);
+            renderLocalAsk();
+            if (started && !askedLocal) askLocalNetwork();
+            return;
+        }
         if (lookingSince == 0) lookingSince = SystemClock.uptimeMillis();
         renderOffline();
         if (!started) return;
@@ -248,11 +273,73 @@ public final class MainActivity extends Activity implements CarNetwork.Listener 
     /** First "looking for the robot…", then after a few seconds the steps and buttons to connect. */
     private void renderOffline() {
         if (page == Page.SHOWN) return;
+        if (needsLocalNetwork()) {
+            renderLocalAsk();
+            return;
+        }
+        allow.setVisibility(View.GONE);
+        connect.setVisibility(canJoin ? View.VISIBLE : View.GONE);
+        findViewById(R.id.wifi).setVisibility(View.VISIBLE);
+        findViewById(R.id.retry).setVisibility(View.VISIBLE);
         boolean help = lookingSince != 0 && SystemClock.uptimeMillis() - lookingSince >= HELP_AFTER_MS;
         title.setText(help ? R.string.offline_title : R.string.looking_title);
         message.setText(help ? getString(R.string.offline_msg, BuildConfig.CAR_SSID) : getString(R.string.looking_msg));
         actions.setVisibility(help ? View.VISIBLE : View.GONE);
         status.setVisibility(help && status.length() > 0 ? View.VISIBLE : View.GONE);
+    }
+
+    // ═══ Android 17+: the local network permission ═══
+
+    /**
+     * From Android 17 an app needs "Nearby devices" (ACCESS_LOCAL_NETWORK) to talk to an address such as
+     * 192.168.4.1, and the WebView inherits the app's answer. Without it every request just times out.
+     */
+    private boolean needsLocalNetwork() {
+        return Build.VERSION.SDK_INT >= 37
+                && checkSelfPermission(Manifest.permission.ACCESS_LOCAL_NETWORK) != PackageManager.PERMISSION_GRANTED;
+    }
+
+    private void askLocalNetwork() {
+        if (Build.VERSION.SDK_INT < 37 || isFinishing()) return;
+        askedLocal = true;
+        requestPermissions(new String[]{Manifest.permission.ACCESS_LOCAL_NETWORK}, ASK_LOCAL);
+    }
+
+    /** The offline screen with one button: Allow, or the app's settings once Android stops asking. */
+    private void renderLocalAsk() {
+        title.setText(R.string.local_title);
+        message.setText(localRefused ? R.string.local_refused : R.string.local_msg);
+        allow.setText(localRefused ? R.string.local_settings : R.string.local_allow);
+        allow.setVisibility(View.VISIBLE);
+        connect.setVisibility(View.GONE);
+        findViewById(R.id.wifi).setVisibility(View.GONE);
+        findViewById(R.id.retry).setVisibility(View.GONE);
+        status.setVisibility(View.GONE);
+        actions.setVisibility(View.VISIBLE);
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode != ASK_LOCAL || Build.VERSION.SDK_INT < 37) return;
+        if (!needsLocalNetwork()) {
+            localRefused = false;
+            startLooking();
+            return;
+        }
+        // An empty answer means the window was closed without a choice: Android will ask again.
+        localRefused = grantResults.length > 0
+                && !shouldShowRequestPermissionRationale(Manifest.permission.ACCESS_LOCAL_NETWORK);
+        renderLocalAsk();
+    }
+
+    private void openAppSettings() {
+        try {
+            startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.fromParts("package", getPackageName(), null)));
+        } catch (ActivityNotFoundException ignored) {
+            // no settings screen on this device
+        }
     }
 
     private void showStatus(String text) {
@@ -283,7 +370,12 @@ public final class MainActivity extends Activity implements CarNetwork.Listener 
     private void setUpOfflineScreen() {
         final String ssid = BuildConfig.CAR_SSID;
         ((TextView) findViewById(R.id.hint)).setText(getString(R.string.hint, host));
-        if (CarNetwork.canJoin(ssid)) {
+        allow.setOnClickListener(v -> {
+            if (localRefused) openAppSettings();
+            else askLocalNetwork();
+        });
+        canJoin = CarNetwork.canJoin(ssid);
+        if (canJoin) {
             connect.setText(getString(R.string.connect, ssid));
             connect.setOnClickListener(v -> {
                 if (net.join(ssid, BuildConfig.CAR_PASS)) showStatus(getString(R.string.join_wait, ssid));
@@ -387,11 +479,12 @@ public final class MainActivity extends Activity implements CarNetwork.Listener 
     }
 
     private final class PageChrome extends WebChromeClient {
-        /** "Settings → Family" asks for a photo of each child, and for a sticker. */
+        /** "Settings → Family" asks for a photo of each child (from the gallery or the camera), and for a sticker. */
         @Override
         public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
             if (pickCallback != null) pickCallback.onReceiveValue(null);
             pickCallback = callback;
+            if (params.isCaptureEnabled() && takePhoto()) return true;   // "Take a photo"; with no camera app the gallery opens instead
             Intent pick = new Intent(Intent.ACTION_GET_CONTENT);
             pick.addCategory(Intent.CATEGORY_OPENABLE);
             pick.setType(onlyImages(params.getAcceptTypes()) ? "image/*" : "*/*");
@@ -415,12 +508,46 @@ public final class MainActivity extends Activity implements CarNetwork.Listener 
         }
     }
 
+    /**
+     * "Family → Take a photo" (an input with capture): the phone's camera app takes the photo straight away and
+     * writes it into the app's cache through PhotoProvider. No camera permission: the camera app takes the picture.
+     */
+    private boolean takePhoto() {
+        PhotoProvider.clear(this);
+        File f = new File(PhotoProvider.dir(this), "kid_" + System.currentTimeMillis() + ".jpg");
+        Uri out = PhotoProvider.uri(this, f.getName());
+        Intent cam = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
+        cam.putExtra(MediaStore.EXTRA_OUTPUT, out);
+        cam.setClipData(ClipData.newRawUri("", out));   // lends the camera app this one file, nothing more
+        cam.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        try {
+            startActivityForResult(cam, TAKE_PHOTO);
+            shotFile = f;
+            return true;
+        } catch (ActivityNotFoundException | SecurityException e) {
+            return false;
+        }
+    }
+
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         if (requestCode == PICK_FILE) {
             ValueCallback<Uri[]> cb = pickCallback;
             pickCallback = null;
             if (cb != null) cb.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(resultCode, data));
+            return;
+        }
+        if (requestCode == TAKE_PHOTO) {
+            ValueCallback<Uri[]> cb = pickCallback;
+            File f = shotFile;
+            pickCallback = null;
+            shotFile = null;
+            boolean took = resultCode == RESULT_OK && f != null && f.length() > 0;   // cancelled, or a camera app that wrote nothing
+            if (!took && f != null) {
+                //noinspection ResultOfMethodCallIgnored
+                f.delete();
+            }
+            if (cb != null) cb.onReceiveValue(took ? new Uri[] { PhotoProvider.uri(this, f.getName()) } : null);
             return;
         }
         super.onActivityResult(requestCode, resultCode, data);

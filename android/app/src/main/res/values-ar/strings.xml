@@ -11,6 +11,11 @@
     <string name="join_wait">اختر %1$s في النافذة التي تظهر…</string>
     <string name="join_failed">لم يتصل الهاتف بالشبكة %1$s. هل الروبوت مشغّل وقريب؟</string>
     <string name="hint">يفتح التطبيق صفحة الروبوت على %1$s وحده فور أن يجده.</string>
+    <string name="local_title">اسمح للتطبيق بالوصول إلى الروبوت</string>
+    <string name="local_msg">يسألك أندرويد قبل أن يتحدث أي تطبيق مع الأجهزة على شبكة Wi-Fi. اضغط «اسمح» ، ثم اختر «السماح» في النافذة التي تظهر. التطبيق لا يتحدث إلا مع الروبوت.</string>
+    <string name="local_refused">الوصول إلى الروبوت مغلق. افتح إعدادات التطبيق ، ثم الأذونات ← الأجهزة المجاورة ← السماح.</string>
+    <string name="local_allow">اسمح</string>
+    <string name="local_settings">افتح إعدادات التطبيق</string>
     <string name="exit_again">اضغط رجوع مرة أخرى لإغلاق التطبيق</string>
     <string name="pick_photo">اختر صورة</string>
     <string name="no_picker">لا يوجد في هذا الهاتف تطبيق لاختيار الصور.</string>

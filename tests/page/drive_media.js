@@ -7,6 +7,7 @@ const EDGE = process.argv[2], OUT = process.argv[3];
 const KEY = require('crypto').createHash('sha256').update('NASSAR_CAR app key v1|mock-pass').digest('hex').slice(0, 32);   // the app's key for mock.js
 const URL0 = 'http://127.0.0.1:' + PORT + '/?stream=http://127.0.0.1:' + (PORT + 1) + '/stream&key=' + KEY;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+const sim = async q => (await fetch('http://127.0.0.1:' + PORT + '/sim?' + q)).json();
 let pass = 0, fail = 0;
 function check(ok, what, extra) { if (ok) pass++; else fail++; console.log((ok ? 'PASS ' : 'FAIL ') + what + (extra ? '  [' + extra + ']' : '')); }
 
@@ -172,6 +173,57 @@ async function main() {
       await ev("document.getElementById('btnShot').click()"); await sleep(400);
       check(/new version/.test(await toastTxt()), 'old app is told to update', await toastTxt());
       check((await ev("__dl.length")) === 0, 'old app: nothing pretends to download');
+    }
+  });
+
+  // ── D: Settings → Family: "Take a photo" opens the phone's camera (an input with capture) next to "Choose a photo" ──
+  const APP = v => 'Mozilla/5.0 (Linux; Android 17) AppleWebKit/537.36 Chrome/147.0 Mobile Safari/537.36 NassarCarApp/' + v;
+  const OPEN_ADD = "(async function(){for(var i=0;i<40&&!__nassar.Family.loaded;i++)await new Promise(function(r){setTimeout(r,100)});" +
+    "__nassar.Sheets.open('set');await new Promise(function(r){setTimeout(r,300)});" +
+    "var a=[].slice.call(document.querySelectorAll('.fam-kid')).pop();if(!a)return 'no add button';a.click();await new Promise(function(r){setTimeout(r,300)});" +
+    "return document.querySelector('.fam-edit')?'ok':'no editor'})()";
+  const BUTTONS = "(function(){var e=document.querySelector('.fam-edit'),bs=[].slice.call(e.querySelectorAll('.row')[0].children);" +
+    "var c=e.querySelector('input[type=file][capture]'),f=[].slice.call(e.querySelectorAll('input[type=file]')).filter(function(x){return !x.hasAttribute('capture')})[0];" +
+    "return JSON.stringify({b:bs.map(function(b){return [b.textContent,!!b.offsetParent]}),cap:c&&c.getAttribute('capture'),acc:c&&c.accept,hid:c&&c.hidden,gal:f&&f.accept})})()";
+  await scenario('family: app 1.5 takes the photo with the phone camera', {
+    pre: FAKE_APP, ua: APP('1.5'),
+    run: async ({ ev, shot, toastTxt, s, send }) => {
+      await sim('logreset=1');
+      check(await ev(OPEN_ADD) === 'ok', 'Settings → Family → Add a child opens the editor');
+      const b = JSON.parse(await ev(BUTTONS));
+      check(b.b.length === 2 && b.b[0][0] === 'Take a photo' && b.b[0][1] && b.b[1][0] === 'Choose a photo' && b.b[1][1], 'two buttons side by side: Take a photo, Choose a photo', JSON.stringify(b.b));
+      check(b.cap === 'environment' && b.acc === 'image/*' && b.hid, 'Take a photo asks for the back camera (input capture=environment, images only)', JSON.stringify(b));
+      check(b.gal === 'image/*', 'Choose a photo still opens the gallery (no capture)', b.gal);
+      await shot('D0_family_buttons.png');
+      // what the camera app hands back: a photo arrives in the capture input
+      const { root } = await send('DOM.getDocument', { depth: 0 }, s);
+      const { nodeId } = await send('DOM.querySelector', { nodeId: root.nodeId, selector: '.fam-edit input[capture]' }, s);
+      await send('DOM.setFileInputFiles', { nodeId, files: [path.join(__dirname, 'frames', 'f1.jpg')] }, s);
+      await sleep(700);
+      const px = await ev("(function(){var d=document.querySelector('.fam-crop canvas').getContext('2d').getImageData(128,128,1,1).data;return [d[0],d[1],d[2]].join(',')})()");
+      check(px !== '21,16,31', 'the photo from the camera shows in the circle', px);
+      await ev("(function(){var i=document.querySelector('.fam-edit input[type=text]');i.value='Lina';i.dispatchEvent(new Event('input',{bubbles:true}))})()");
+      await ev("[].slice.call(document.querySelectorAll('.fam-edit .row')).pop().querySelector('.btn:not(.ghost)').click()");
+      await sleep(1200);
+      const put = (await sim('log=1')).kidsPut;
+      check(put.some(x => /^k\w+-\w+\.jpg$/.test(x[0]) && x[2] === 1 && x[1] > 2000) && put.some(x => x[0] === 'kids.json'), 'saved on the robot: a JPEG of the face, then the list', JSON.stringify(put));
+      check(await ev("__nassar.Family.kids.some(function(k){return k.en==='Lina'})"), 'the new child is in the family');
+      check(/Saved/.test(await toastTxt()), 'saved message', await toastTxt());
+      // Arabic
+      await ev("__nassar.I18n.set('ar')"); await sleep(400);
+      check(await ev(OPEN_ADD) === 'ok', 'Arabic: the editor opens');
+      const ba = JSON.parse(await ev(BUTTONS));
+      check(ba.b[0][0] === 'التقط صورة' && ba.b[1][0] === 'اختر صورة', 'Arabic: التقط صورة / اختر صورة', JSON.stringify(ba.b));
+      await shot('D1_family_buttons_arabic.png');
+      await ev("__nassar.I18n.set('en')"); await sleep(300);   // later scenarios share this profile
+    }
+  });
+  await scenario('family: app 1.4 cannot open the camera, so only the gallery button shows', {
+    pre: FAKE_APP, ua: APP('1.4'),
+    run: async ({ ev }) => {
+      check(await ev(OPEN_ADD) === 'ok', 'the editor opens');
+      const b = JSON.parse(await ev(BUTTONS));
+      check(b.b.length === 2 && !b.b[0][1] && b.b[1][0] === 'Choose a photo' && b.b[1][1], 'Take a photo hidden, Choose a photo shown', JSON.stringify(b.b));
     }
   });
 

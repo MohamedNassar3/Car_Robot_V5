@@ -1,0 +1,10 @@
+/* Generated packed Div select rows for esp32s3. Do not edit. */
+    {0x00, (void (*)())(dl_c_s8_div_n_n)},
+    {0x01, (void (*)())(dl_c_s16_div_n_n)},
+    {0x02, (void (*)())(dl_c_f32_div_n_n)},
+    {0x04, (void (*)())(dl_c_s8_div_n_1)},
+    {0x05, (void (*)())(dl_c_s16_div_n_1)},
+    {0x06, (void (*)())(dl_c_f32_div_n_1)},
+    {0x08, (void (*)())(dl_c_s8_div_1_n)},
+    {0x09, (void (*)())(dl_c_s16_div_1_n)},
+    {0x0a, (void (*)())(dl_c_f32_div_1_n)},

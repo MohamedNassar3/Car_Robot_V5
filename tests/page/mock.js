@@ -73,7 +73,7 @@ function viewerAllowed(f) {
   if (nN !== 1 || (d1 && cmd !== 12)) return false;
   return cmd === 100 || cmd === 101 || cmd === 19 || cmd === 12;
 }
-const log = { app: [], viewer: [], denied: [], cam: { app: 0, viewer: 0 }, kidsDenied: 0, clearDenied: 0, viewerReqs: 0, appReqs: 0 };
+const log = { app: [], viewer: [], denied: [], cam: { app: 0, viewer: 0 }, kidsDenied: 0, kidsPut: [], clearDenied: 0, viewerReqs: 0, appReqs: 0 };
 const streams = new Set();                               // open videos: {app} ; two seats for browsers, the third is kept for the app (stream_core.h: Seats)
 let streamBusy = 0, streamMax = 3;
 let simD = null;                                         // /sim?d=… fixes the sonar distance in the status frames
@@ -143,6 +143,16 @@ http.createServer((req, res) => {
   if (u.pathname === '/api/kids' && (req.method === 'POST' || u.searchParams.has('put') || u.searchParams.has('del')) && !fromApp(u)) {
     log.kidsDenied++; res.writeHead(403); return res.end('view only');
   }
+  if (u.pathname === '/api/kids' && u.searchParams.has('put')) {   // the app saves a photo or the list: note what arrived (name, bytes, is it a JPEG)
+    const parts = [];
+    req.on('data', d => parts.push(d));
+    req.on('end', () => {
+      const b = Buffer.concat(parts);
+      log.kidsPut.push([u.searchParams.get('put'), b.length, b[0] === 0xff && b[1] === 0xd8 ? 1 : 0]);
+      res.writeHead(200, { 'Content-Type': 'text/plain' }); res.end('ok');
+    });
+    return;
+  }
   if (dropKids > 0 && req.method === 'GET' && (u.pathname === '/api/kids' || u.pathname === '/kids/kids.json')) { dropKids--; return req.socket.destroy(); }
   if (u.pathname === '/api/kids' && req.method === 'GET') {
     res.writeHead(200, { 'Content-Type': 'application/json' });
@@ -166,7 +176,7 @@ http.createServer((req, res) => {
     if (p.has('turn')) rb.h += +p.get('turn');             // the car turns by so many degrees at once
     if (p.has('seats')) { streamMax = +p.get('seats') || 3; streamBusy = 0; }
     if (p.has('d')) simD = p.get('d') === '' ? null : +p.get('d');
-    if (p.has('logreset')) { log.app = []; log.viewer = []; log.denied = []; log.cam = { app: 0, viewer: 0 }; log.kidsDenied = log.clearDenied = log.viewerReqs = log.appReqs = 0; }
+    if (p.has('logreset')) { log.app = []; log.viewer = []; log.denied = []; log.cam = { app: 0, viewer: 0 }; log.kidsPut = []; log.kidsDenied = log.clearDenied = log.viewerReqs = log.appReqs = 0; }
     if (p.has('log')) { res.writeHead(200, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify(Object.assign({ key: KEY, streamsApp: [...streams].filter(x => x.app).length, streams: streams.size, streamBusy }, log))); }
     faceTick(Date.now());
     if (p.has('lift')) rb.lift = p.get('lift') === '1';

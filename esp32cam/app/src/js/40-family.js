@@ -8,6 +8,7 @@ const Family = (function () {
   const F = { kids: [], dancer: '', cheers: [], ok: false, loaded: false, shown: false };
   const RING = ['#6fe3c1', '#ffb86b', '#b8a4ff', '#ff6477', '#28c8ff', '#ffe433'];
   let cardEl = null, editor = null;
+  const CAN_CAM = !/NassarCarApp\/1\.[0-4](\D|$)/.test(navigator.userAgent);   // «التقط صورة»: التطبيق 1.4 وما قبله يفتح المعرض بدل الكاميرا
 
   F.url = function (file) { return BASE + '/kids/' + file; };
   F.name = function (k) { return (I18n.lang === 'ar' ? (k.ar || k.en) : (k.en || k.ar)) || ''; };
@@ -158,13 +159,17 @@ const Family = (function () {
     const zoom = document.createElement('input'); zoom.type = 'range'; zoom.min = 1; zoom.max = 4; zoom.step = 0.01; zoom.value = 1;
     zoom.setAttribute('aria-label', tr('fam.zoom'));
     const file = document.createElement('input'); file.type = 'file'; file.accept = 'image/*'; file.hidden = true;
-    const pick = mk('button', 'btn ghost', tr('fam.photo')); pick.type = 'button';
+    const pick = mk('button', 'btn ghost grow', tr('fam.photo')); pick.type = 'button';
+    // capture يفتح كاميرا الهاتف مباشرة ، والخلفية لأن من يصوّر غير الطفل
+    const cam = document.createElement('input'); cam.type = 'file'; cam.accept = 'image/*'; cam.setAttribute('capture', 'environment'); cam.hidden = true;
+    const shoot = mk('button', 'btn grow', tr('fam.cam')); shoot.type = 'button'; shoot.hidden = !CAN_CAM;
+    const pics = mk('div', 'row'); pics.appendChild(shoot); pics.appendChild(pick);
     const en = field(tr('fam.name.en'), k && k.en, 'ltr'), ar = field(tr('fam.name.ar'), k && k.ar, 'rtl');
     const nen = field(tr('fam.nick.en'), k && k.nen, 'ltr'), nar = field(tr('fam.nick.ar'), k && k.nar, 'rtl');
     const save = mk('button', 'btn grow', tr('fam.save')), cancel = mk('button', 'btn ghost grow', tr('fam.cancel'));
     save.type = cancel.type = 'button';
     const row = mk('div', 'row'); row.appendChild(save); row.appendChild(cancel);
-    [crop, mk('p', 'hint', tr('fam.crop.h')), zoom, pick, file, en.node, ar.node, nen.node, nar.node, mk('p', 'hint', tr('fam.nick.h')), row]
+    [crop, mk('p', 'hint', tr('fam.crop.h')), zoom, pics, file, cam, en.node, ar.node, nen.node, nar.node, mk('p', 'hint', tr('fam.nick.h')), row]
       .forEach(function (n) { p.appendChild(n); });
     if (k) { const d = mk('button', 'btn ghost', tr('fam.del')); d.type = 'button'; p.appendChild(d); twoTap(d, 'fam.del', 'fam.del.go', function () { remove(k); }); }
 
@@ -183,8 +188,11 @@ const Family = (function () {
       im.src = src;
     }
     if (k) load(F.url(k.img), false);
+    function took(inp) { const f = inp.files && inp.files[0]; if (f) load(URL.createObjectURL(f), true); }
     pick.addEventListener('click', function () { file.click(); });
-    file.addEventListener('change', function () { const f = file.files && file.files[0]; if (f) load(URL.createObjectURL(f), true); });
+    shoot.addEventListener('click', function () { cam.click(); });
+    file.addEventListener('change', function () { took(file); });
+    cam.addEventListener('change', function () { took(cam); });
     zoom.addEventListener('input', function () { st.z = +zoom.value; st.dirty = true; draw(); });
     let pid = null, lx = 0, ly = 0;
     cv.addEventListener('pointerdown', function (e) { if (!st.img) return; pid = e.pointerId; lx = e.clientX; ly = e.clientY; try { cv.setPointerCapture(pid); } catch (x) { /* */ } e.preventDefault(); });

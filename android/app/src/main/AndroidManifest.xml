@@ -9,6 +9,8 @@
     <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
+    <!-- Android 17+: talking to 192.168.4.1 needs the "Nearby devices" permission (the WebView inherits it) -->
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
     <!-- Touch vibration (the page asks for it) -->
     <uses-permission android:name="android.permission.VIBRATE" />
     <!-- Keeps Wi-Fi out of power saving while the app is on screen, so the head and wheels answer sooner -->
@@ -45,5 +47,12 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- "Family → Take a photo": the camera app writes the photo into the app's cache (PhotoProvider.java) -->
+        <provider
+            android:name=".PhotoProvider"
+            android:authorities="${applicationId}.shots"
+            android:exported="false"
+            android:grantUriPermissions="true" />
     </application>
 </manifest>

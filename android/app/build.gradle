@@ -41,9 +41,10 @@ android {
     defaultConfig {
         applicationId = 'com.nassar.car'
         minSdk = 24
-        targetSdk = 35
-        versionCode = 4
-        versionName = '1.3'
+        // Android 17: الوصول إلى 192.168.4.1 يحتاج إذن «الأجهزة المجاورة» (ACCESS_LOCAL_NETWORK) ، تطلبه MainActivity
+        targetSdk = 37
+        versionCode = 6
+        versionName = '1.5'
         buildConfigField 'String', 'CAR_HOST', javaString('192.168.4.1')
         buildConfigField 'String', 'CAR_SSID', javaString(carSsid)
         buildConfigField 'String', 'CAR_PASS', javaString(carPass)
